@@ -1,0 +1,3325 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-density="comfortable">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>本地社区与对话工作台</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-soft: rgba(37, 99, 235, 0.12);
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --danger: #dc2626;
+    --danger-soft: rgba(220, 38, 38, 0.1);
+    --success: #16a34a;
+    --warning: #d97706;
+    --radius: 10px;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    --font-size: 14px;
+    --pad: 14px;
+    --gap: 12px;
+    --sidebar-w: 220px;
+  }
+  [data-theme="dark"] {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #0f172a;
+    --border: #334155;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    --primary-soft: rgba(59, 130, 246, 0.22);
+  }
+  [data-density="compact"] {
+    --pad: 8px;
+    --gap: 7px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: var(--font-size);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  button, input, textarea, select {
+    font-family: inherit;
+    font-size: inherit;
+    color: var(--text);
+  }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 7px;
+    padding: 6px 12px;
+    transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+  }
+  button:hover:not(:disabled) { background: var(--surface-2); border-color: var(--primary); }
+  button:disabled { opacity: 0.48; cursor: not-allowed; }
+  button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+  button.danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+  button.small { padding: 3px 8px; font-size: 12px; }
+  button.active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); font-weight: 600; }
+  input[type="text"], input[type="password"], input[type="number"], input[type="month"], input[type="search"], textarea, select {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 7px;
+    padding: 7px 10px;
+    outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--primary); }
+  textarea { resize: vertical; min-height: 76px; }
+  label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+  .inline-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); cursor: pointer; margin-bottom: 0; }
+  .inline-check input { width: auto; }
+
+  .app { display: flex; height: 100vh; overflow: hidden; }
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    transition: width 0.2s, transform 0.2s;
+    z-index: 40;
+  }
+  .sidebar.collapsed { width: 64px; }
+  .sidebar.collapsed .nav-label, .sidebar.collapsed .brand-text, .sidebar.collapsed .side-footer-text { display: none; }
+  .brand {
+    padding: 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+  }
+  .nav-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    text-align: left;
+    width: 100%;
+  }
+  .nav-item:hover { background: var(--surface-2); border-color: transparent; }
+  .nav-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+  .nav-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .side-footer { padding: 10px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted); }
+
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .status-pill {
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .status-pill.ok { color: var(--success); border-color: var(--success); }
+  .status-pill.warn { color: var(--warning); border-color: var(--warning); }
+  .status-pill.admin { color: var(--danger); border-color: var(--danger); font-weight: 600; }
+
+  .view-area { flex: 1; overflow-y: auto; padding: var(--pad); position: relative; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: var(--pad);
+    box-shadow: var(--shadow);
+    margin-bottom: var(--gap);
+  }
+  .row { display: flex; gap: var(--gap); align-items: center; flex-wrap: wrap; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+  .grid-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--gap); }
+  .field { margin-bottom: 10px; }
+  .muted { color: var(--text-muted); font-size: 12px; }
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    margin-right: 4px;
+    margin-bottom: 3px;
+  }
+  .tag.primary { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+  .tag.danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+  .tag.warn { color: var(--warning); border-color: var(--warning); }
+  .avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    background: var(--primary-soft);
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .avatar.lg { width: 64px; height: 64px; font-size: 22px; }
+  .hr { border: 0; border-top: 1px solid var(--border); margin: 10px 0; }
+
+  .post-grid-large { display: grid; grid-template-columns: 1fr; gap: var(--gap); }
+  .post-grid-compact .card { padding: 10px; margin-bottom: 8px; }
+  .post-cover {
+    width: 100%;
+    max-height: 280px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin: 8px 0;
+    cursor: zoom-in;
+    border: 1px solid var(--border);
+  }
+  .img-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; margin-top: 8px; }
+  .img-grid img { width: 100%; height: 110px; object-fit: cover; border-radius: 6px; cursor: zoom-in; border: 1px solid var(--border); }
+  .highlight { background: #fde047; color: #0f172a; padding: 0 2px; border-radius: 3px; }
+  .comment-box {
+    border-left: 2px solid var(--border);
+    padding-left: 12px;
+    margin-top: 8px;
+  }
+  .comment-item { padding: 8px 0; border-bottom: 1px dashed var(--border); }
+  .comment-item:last-child { border-bottom: none; }
+
+  .chat-layout { display: grid; grid-template-columns: 280px 1fr; gap: var(--gap); height: calc(100vh - 110px); min-height: 520px; }
+  .chat-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  .chat-conv {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    padding: 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+  }
+  .chat-conv.active { border-color: var(--primary); background: var(--primary-soft); }
+  .chat-panel { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; gap: 10px; }
+  .msg-row { display: flex; gap: 8px; align-items: flex-start; max-width: 85%; }
+  .msg-row.self { align-self: flex-end; flex-direction: row-reverse; }
+  .msg-bubble {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    position: relative;
+    word-break: break-word;
+  }
+  .msg-row.self .msg-bubble { background: var(--primary-soft); border-color: var(--primary); }
+  .msg-bubble.thought { border-style: dashed; border-color: var(--warning); background: rgba(217, 119, 6, 0.08); }
+  .msg-card-box {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    background: var(--surface);
+    min-width: 210px;
+  }
+  .msg-redpacket { background: #fee2e2; color: #7f1d1d; border: 1px solid #ef4444; }
+  [data-theme="dark"] .msg-redpacket { background: #450a0a; color: #fecaca; border-color: #dc2626; }
+  .msg-transfer { background: #ffedd5; color: #7c2d12; border: 1px solid #f97316; }
+  [data-theme="dark"] .msg-transfer { background: #431407; color: #fed7aa; border-color: #ea580c; }
+  .msg-meta { font-size: 11px; color: var(--text-muted); margin-top: 4px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+  .modal-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-mask.show { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 720px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 18px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  }
+  .modal.narrow { max-width: 440px; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+
+  .toast-wrap { position: fixed; top: 16px; right: 16px; z-index: 200; display: flex; flex-direction: column; gap: 8px; max-width: 340px; }
+  .toast {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: 8px;
+    padding: 10px 14px;
+    box-shadow: var(--shadow);
+    font-size: 13px;
+  }
+  .toast.error { border-left-color: var(--danger); }
+  .toast.success { border-left-color: var(--success); }
+  .toast.warn { border-left-color: var(--warning); }
+
+  .back-top {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 50;
+    border-radius: 999px;
+    padding: 8px 14px;
+    box-shadow: var(--shadow);
+  }
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.92);
+    z-index: 300;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: #fff;
+  }
+  .lightbox.show { display: flex; }
+  .lightbox img { max-width: 90vw; max-height: 76vh; object-fit: contain; transition: transform 0.2s; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
+  th { color: var(--text-muted); font-weight: 600; background: var(--surface-2); }
+
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .progress-bar { width: 100%; height: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.2s; }
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .drop-zone.drag { border-color: var(--primary); background: var(--primary-soft); }
+
+  @media (max-width: 860px) {
+    .sidebar { position: fixed; top: 0; left: 0; bottom: 0; transform: translateX(-100%); }
+    .sidebar.mobile-open { transform: translateX(0); }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .chat-layout { grid-template-columns: 1fr; height: auto; }
+    .chat-messages { min-height: 360px; max-height: 55vh; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="brand-text">本地社区工作台</span>
+      <button class="small" onclick="App.toggleSidebar()" title="收起或展开侧边栏">栏</button>
+    </div>
+    <nav class="nav-list" id="navList"></nav>
+    <div class="side-footer">
+      <div class="side-footer-text" id="sideFooterInfo">数据存储：浏览器本地</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="small" onclick="App.toggleMobileSidebar()">菜单</button>
+        <select id="accountSwitcher" style="width:auto; min-width:130px;" onchange="App.switchAccount(this.value)"></select>
+        <select id="selfPersonaSwitcher" style="width:auto; min-width:130px;" onchange="App.switchSelfPersona(this.value)"></select>
+        <label class="inline-check">
+          <input type="checkbox" id="adminModeToggle" onchange="App.toggleAdminMode(this.checked)">
+          <span>管理员模式</span>
+        </label>
+        <span class="status-pill admin" id="adminBadge" style="display:none;">管理员已开启</span>
+      </div>
+      <div class="topbar-right">
+        <span class="status-pill warn" id="apiStatusPill">接口未配置</span>
+        <button class="small" onclick="App.navigate('settings')">接口与设置</button>
+      </div>
+    </header>
+    <main class="view-area" id="viewArea"></main>
+  </div>
+</div>
+
+<button class="back-top" onclick="document.getElementById('viewArea').scrollTo({top:0,behavior:'smooth'})">回到顶部</button>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<div class="modal-mask" id="modalMask" onclick="if(event.target===this) App.closeModal()">
+  <div class="modal" id="modalBox">
+    <div class="modal-header">
+      <strong id="modalTitle">弹窗</strong>
+      <button class="small" onclick="App.closeModal()">关闭</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<div class="modal-mask" id="confirmMask">
+  <div class="modal narrow">
+    <div class="modal-header"><strong id="confirmTitle">操作确认</strong></div>
+    <div id="confirmText" style="margin-bottom:14px;"></div>
+    <div class="row" style="justify-content:flex-end;">
+      <button onclick="App.resolveConfirm(false)">取消</button>
+      <button class="danger" id="confirmOkBtn" onclick="App.resolveConfirm(true)">确认执行</button>
+    </div>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="if(event.target===this) App.closeLightbox()">
+  <img id="lightboxImg" src="" alt="预览图片">
+  <div class="row" style="margin-top:14px;">
+    <button onclick="App.lightboxStep(-1)">上一张</button>
+    <button onclick="App.lightboxStep(1)">下一张</button>
+    <button onclick="App.lightboxRotate()">旋转90度</button>
+    <button onclick="App.lightboxFullscreen()">全屏</button>
+    <button onclick="App.lightboxDownload()">保存下载</button>
+    <button onclick="App.closeLightbox()">关闭</button>
+  </div>
+  <div id="lightboxIndex" class="muted" style="margin-top:6px; color:#cbd5e1;"></div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  const STORAGE_KEY = "local_ai_community_v1";
+  const EMOTICONS = ["[微笑]", "[思考]", "[赞同]", "[惊讶]", "[无奈]", "[开心]", "[叹气]", "[抱拳]", "[喝茶]", "[记笔记]"];
+  const PRIORITY_ORDER = ["极高", "高", "中", "低"];
+
+  function uid(prefix = "id") {
+    return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+  }
+  function nowStr() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+  function realTimePromptText() {
+    const d = new Date();
+    const weeks = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+    return `当前现实时间：${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 ${weeks[d.getDay()]} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  }
+  function esc(str) {
+    return String(str ?? "").replace(/[&<>"']/g, s => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+    }[s]));
+  }
+  function downloadText(filename, text, mime = "application/json;charset=utf-8") {
+    const blob = new Blob([text], { type: mime });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 200);
+  }
+  function safeJsonParse(raw) {
+    try { return JSON.parse(raw); } catch { return null; }
+  }
+  function highlightText(text, keyword) {
+    const safe = esc(text);
+    if (!keyword) return safe;
+    const kw = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return safe.replace(new RegExp(kw, "gi"), m => `<span class="highlight">${m}</span>`);
+  }
+
+  function createDefaultAccountData(name) {
+    const selfId = uid("self");
+    const ai1 = uid("lib");
+    const ai2 = uid("lib");
+    const wb1 = uid("wb");
+    const wb2 = uid("wb");
+    const ws1 = uid("ws");
+    const conv1 = uid("conv");
+    const post1 = uid("post");
+
+    return {
+      selfPersonas: [{
+        id: selfId,
+        name: name || "林知行",
+        remark: "默认本人人设",
+        gender: "未知",
+        signature: "记录日常思考与阅读笔记。",
+        wechatId: "lin_zx_01",
+        avatar: "",
+        bgImage: "",
+        traits: "理性、温和",
+        bio: "社区普通成员，喜欢观察生活与讨论故事设定。",
+        background: "常驻本地论坛。",
+        tone: "自然口语，简洁清晰。",
+        promptText: "你是一个理性温和的社区成员，发言简洁自然，不使用表情符号。",
+        minMsgs: 1,
+        maxMsgs: 2,
+        perceiveTime: true,
+        memoryEnabled: true,
+        autoReplyEnabled: true,
+        worldbookIds: [wb1]
+      }],
+      activeSelfPersonaId: selfId,
+      libraryPersonas: [
+        {
+          id: ai1,
+          name: "顾青禾",
+          remark: "图书馆管理员",
+          gender: "女",
+          signature: "安静读书，偶尔泡茶。",
+          wechatId: "gu_qinghe",
+          avatar: "",
+          bgImage: "",
+          traits: "细心、克制、幽默",
+          bio: "在旧书店兼职的整理师，擅长从细节里推理故事。",
+          background: "熟悉本地历史档案与古典文学。",
+          tone: "语气温柔但有主见，喜欢用短句。",
+          promptText: "你是顾青禾，旧书店整理师，细心克制、偶尔冷幽默。发言保持纯中文，不使用表情符号。",
+          minMsgs: 1,
+          maxMsgs: 3,
+          perceiveTime: true,
+          memoryEnabled: true,
+          autoReplyEnabled: true,
+          worldbookIds: [wb1],
+          source: "他人人设库"
+        },
+        {
+          id: ai2,
+          name: "周明远",
+          remark: "夜班摄影师",
+          gender: "男",
+          signature: "霓虹与雨夜是最好的滤镜。",
+          wechatId: "zhou_my",
+          avatar: "",
+          bgImage: "",
+          traits: "直率、热爱城市漫游",
+          bio: "喜欢在深夜街头拍照，对咖啡馆和建筑很感兴趣。",
+          background: "自由摄影师。",
+          tone: "干脆利落，带点文艺气息。",
+          promptText: "你是周明远，夜班自由摄影师，说话直率且有画面感。发言纯中文，不使用表情符号。",
+          minMsgs: 1,
+          maxMsgs: 2,
+          perceiveTime: false,
+          memoryEnabled: true,
+          autoReplyEnabled: true,
+          worldbookIds: [wb1],
+          source: "他人人设库"
+        }
+      ],
+      randomCharacterPool: [],
+      worldbooks: [
+        {
+          id: wb1,
+          name: "社区基础氛围",
+          group: "通用",
+          content: "这是一个克制、友善、注重交流深度的本地中文社区，成员讨论生活、读书、创作与城市观察。",
+          triggers: "",
+          priority: "高",
+          globalApply: true,
+          alwaysActive: true,
+          enabled: true
+        },
+        {
+          id: wb2,
+          name: "雨夜旧书店设定",
+          group: "剧情",
+          content: "城南巷口有一家只在傍晚开门的旧书店，店里有一只三花猫，阁楼存放着二十年前的本地旧报。",
+          triggers: "旧书店,阁楼,三花猫",
+          priority: "中",
+          globalApply: false,
+          alwaysActive: false,
+          enabled: true
+        }
+      ],
+      memories: [
+        {
+          id: uid("mem"),
+          personaId: ai1,
+          content: "用户曾提到喜欢在雨天看侦探小说。",
+          createdAt: nowStr(),
+          tags: "阅读,偏好",
+          weight: 5,
+          permanent: true
+        }
+      ],
+      worldviews: [
+        {
+          id: ws1,
+          name: "写实都市社区",
+          description: "贴近日常生活的中文城市论坛，注重细节、氛围与真实感。",
+          styles: [
+            { id: uid("st"), name: "克制随笔风", prompt: "行文自然克制，少用感叹号，注重具体细节和生活质感。" },
+            { id: uid("st"), name: "轻松闲聊风", prompt: "口语化，像熟人聊天一样自然流畅，带一点幽默感。" }
+          ],
+          activeStyleIdx: 0
+        }
+      ],
+      activeWorldviewId: ws1,
+      worldviewPanelCollapsed: false,
+      relations: {
+        following: [ai1],
+        followers: [ai1],
+        blacklist: [],
+        friendRequests: [],
+        friendMeta: {
+          [ai1]: { remark: "青禾", group: "常联系", pinned: true }
+        }
+      },
+      posts: [
+        {
+          id: post1,
+          title: "雨夜走进城南那家旧书店，意外翻到一本批注满满的笔记",
+          content: "傍晚下着小雨，躲进巷口的旧书店避雨。在角落的书架上看到一本泛黄的旧笔记，里面记录了十年前这条街的变迁，字迹非常工整。",
+          board: "城市观察",
+          tags: ["旧书店", "雨夜", "随笔"],
+          images: [],
+          authorId: ai1,
+          authorSource: "他人人设库",
+          aiGenerated: false,
+          pinned: true,
+          featured: true,
+          locked: false,
+          visibility: "public",
+          createdAt: nowStr(),
+          likes: 12,
+          dislikes: 0,
+          likedByMe: false,
+          dislikedByMe: false,
+          bookmarked: false,
+          hidden: false,
+          shares: 2,
+          poll: { question: "你更喜欢哪种阅读环境？", options: [{ text: "安静的旧书店", votes: 7 }, { text: "深夜家里书桌", votes: 5 }], votedIdx: -1 },
+          comments: [
+            {
+              id: uid("cmt"),
+              authorId: ai2,
+              authorSource: "他人人设库",
+              content: "那家店的暖色灯光特别适合拍照，下次雨天我也去看看。",
+              createdAt: nowStr(),
+              likes: 3,
+              dislikes: 0,
+              likedByMe: false,
+              dislikedByMe: false,
+              parentId: null,
+              replyToId: null,
+              edited: false,
+              editHistory: [],
+              aiGenerated: false
+            }
+          ]
+        }
+      ],
+      postDraft: { title: "", content: "", board: "综合讨论", tags: "", visibility: "public" },
+      viewHistory: [],
+      conversations: [
+        {
+          id: conv1,
+          type: "private",
+          name: "顾青禾",
+          targetId: ai1,
+          memberIds: [selfId, ai1],
+          pinned: true,
+          muted: false,
+          unread: 0,
+          draft: "",
+          lastReadMsgId: null
+        }
+      ],
+      messages: [
+        {
+          id: uid("msg"),
+          convId: conv1,
+          senderId: ai1,
+          type: "text",
+          content: "你好，欢迎来到本地社区。如果看到有趣的书店或帖子，随时发给我看。",
+          createdAt: nowStr(),
+          read: true,
+          recalled: false,
+          edited: false,
+          editHistory: [],
+          replyToId: null
+        }
+      ],
+      wallet: {
+        balance: 1000.00,
+        bills: [
+          { id: uid("bill"), type: "充值", amount: 1000, note: "初始示例余额", createdAt: nowStr(), status: "已完成" }
+        ]
+      },
+      recycleBin: [],
+      adminLogs: [],
+      purgedIds: {
+        contacts: [],
+        conversations: []
+      }
+    };
+  }
+
+  function createDefaultState() {
+    const accId = uid("acc");
+    return {
+      version: 1,
+      activeAccountId: accId,
+      adminMode: false,
+      apiConfig: {
+        baseUrl: "",
+        apiKey: "",
+        model: "gpt-4o-mini",
+        temperature: 0.7
+      },
+      uiSettings: {
+        theme: "light",
+        primaryColor: "#2563eb",
+        fontSize: 14,
+        density: "comfortable",
+        sidebarCollapsed: false,
+        postViewMode: "large",
+        autoReplyGlobal: true,
+        autoReplyLimit: 2,
+        groupRateLimitMs: 1200,
+        enableVibrate: false,
+        enableSound: false,
+        enableDesktopNotify: false
+      },
+      accounts: [
+        {
+          id: accId,
+          nickname: "主账号",
+          remark: "本地默认账号",
+          gender: "未知",
+          signature: "保持好奇与冷静。",
+          avatar: "",
+          bgImage: "",
+          data: createDefaultAccountData("林知行")
+        }
+      ]
+    };
+  }
+
+  const Store = {
+    state: null,
+    load() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = safeJsonParse(raw);
+        if (parsed && parsed.accounts && parsed.accounts.length) {
+          this.state = parsed;
+          if (!this.state.uiSettings) this.state.uiSettings = createDefaultState().uiSettings;
+          if (!this.state.apiConfig) this.state.apiConfig = createDefaultState().apiConfig;
+          return;
+        }
+      }
+      this.state = createDefaultState();
+      this.save();
+    },
+    save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+      } catch (e) {
+        App.toast("本地存储写入失败，可能超出浏览器容量限制。", "error");
+      }
+    },
+    acc() {
+      return this.state.accounts.find(a => a.id === this.state.activeAccountId) || this.state.accounts[0];
+    },
+    d() {
+      return this.acc().data;
+    },
+    selfPersona() {
+      const d = this.d();
+      return d.selfPersonas.find(p => p.id === d.activeSelfPersonaId) || d.selfPersonas[0];
+    },
+    findPersona(id) {
+      const d = this.d();
+      return d.selfPersonas.find(p => p.id === id)
+        || d.libraryPersonas.find(p => p.id === id)
+        || d.randomCharacterPool.find(p => p.id === id)
+        || null;
+    },
+    allPersonas() {
+      const d = this.d();
+      return [
+        ...d.selfPersonas.map(p => ({ ...p, _pool: "本人人设" })),
+        ...d.libraryPersonas.map(p => ({ ...p, _pool: "他人人设库" })),
+        ...d.randomCharacterPool.map(p => ({ ...p, _pool: "随机角色池" }))
+      ];
+    },
+    isMutual(targetId) {
+      const r = this.d().relations;
+      return r.following.includes(targetId) && r.followers.includes(targetId);
+    },
+    isApiReady() {
+      const c = this.state.apiConfig || {};
+      return Boolean((c.baseUrl || "").trim() && (c.apiKey || "").trim() && (c.model || "").trim());
+    },
+    logAdmin(action, detail) {
+      if (!this.state.adminMode) return;
+      this.d().adminLogs.unshift({ id: uid("alog"), action, detail, createdAt: nowStr() });
+      this.save();
+    },
+    exportBackupObject() {
+      const cloned = JSON.parse(JSON.stringify(this.state));
+      cloned.accounts.forEach(acc => {
+        const purgedC = new Set((acc.data.purgedIds && acc.data.purgedIds.contacts) || []);
+        const purgedV = new Set((acc.data.purgedIds && acc.data.purgedIds.conversations) || []);
+        acc.data.libraryPersonas = acc.data.libraryPersonas.filter(p => !purgedC.has(p.id));
+        acc.data.randomCharacterPool = acc.data.randomCharacterPool.filter(p => !purgedC.has(p.id));
+        acc.data.conversations = acc.data.conversations.filter(v => !purgedV.has(v.id) && !(v.type === "private" && purgedC.has(v.targetId)));
+        const validConvIds = new Set(acc.data.conversations.map(v => v.id));
+        acc.data.messages = acc.data.messages.filter(m => validConvIds.has(m.convId));
+        acc.data.recycleBin = acc.data.recycleBin.filter(item => {
+          if (item.kind === "message" && purgedV.has(item.data.convId)) return false;
+          if (item.kind === "contact" && purgedC.has(item.data.id)) return false;
+          return true;
+        });
+      });
+      return cloned;
+    }
+  };
+
+  const PromptEngine = {
+    getWorldviewPrompt() {
+      const d = Store.d();
+      const wv = d.worldviews.find(w => w.id === d.activeWorldviewId);
+      if (!wv) return "";
+      const st = wv.styles[wv.activeStyleIdx || 0];
+      return `【世界观】${wv.name}：${wv.description}${st ? `\n【当前文风】${st.name}：${st.prompt}` : ""}`;
+    },
+    matchMemories(persona, contextText) {
+      if (!persona || !persona.memoryEnabled) return [];
+      const list = Store.d().memories.filter(m => m.personaId === persona.id);
+      const lower = (contextText || "").toLowerCase();
+      return list
+        .map(m => {
+          let score = m.permanent ? 10 : 0;
+          score += Number(m.weight || 0);
+          const tags = (m.tags || "").split(/[,，\s]+/).filter(Boolean);
+          tags.forEach(t => { if (lower.includes(t.toLowerCase())) score += 8; });
+          if (lower && m.content && lower.includes(m.content.slice(0, 6).toLowerCase())) score += 5;
+          return { m, score };
+        })
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 8)
+        .map(x => x.m);
+    },
+    assembleMessages({ persona, contextText = "", innerThought = "", historyMessages = [], userInstruction = "", includeWorldview = true }) {
+      const d = Store.d();
+      const checkedSet = new Set(persona && Array.isArray(persona.worldbookIds) ? persona.worldbookIds : []);
+      const enabledBooks = d.worldbooks.filter(wb => wb.enabled && checkedSet.has(wb.id));
+      const matchedByTrigger = [];
+      const activeByPriority = { "极高": [], "高": [], "中": [], "低": [] };
+
+      const lowerCtx = (contextText || "").toLowerCase();
+      enabledBooks.forEach(wb => {
+        if (wb.alwaysActive) {
+          activeByPriority[wb.priority || "中"].push(wb);
+        } else if (wb.triggers) {
+          const keys = wb.triggers.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+          if (keys.some(k => lowerCtx.includes(k.toLowerCase()))) {
+            matchedByTrigger.push(wb);
+          }
+        }
+      });
+
+      const sysParts = [];
+      // 1. 角色核心人设
+      if (persona) {
+        sysParts.push(`【角色核心人设】\n姓名：${persona.name}\n性别：${persona.gender || "未知"}\n备注：${persona.remark || ""}\n简介：${persona.bio || ""}\n背景：${persona.background || ""}\n说话口吻：${persona.tone || ""}\n详细人设：${persona.promptText || ""}\n全局约束：所有输出使用纯中文，严禁输出任何 emoji。`);
+      } else {
+        sysParts.push("【基础约束】所有输出使用纯中文，严禁输出任何 emoji。");
+      }
+      if (includeWorldview) {
+        const wvp = this.getWorldviewPrompt();
+        if (wvp) sysParts.push(wvp);
+      }
+      // 2-5. 按优先级 极高 -> 高 -> 中 -> 低 注入
+      PRIORITY_ORDER.forEach(pri => {
+        const arr = activeByPriority[pri];
+        if (arr && arr.length) {
+          sysParts.push(`【${pri}优先级世界书】\n` + arr.map(w => `${w.name}：${w.content}`).join("\n"));
+        }
+      });
+      // 6. 触发词匹配成功的世界书
+      if (matchedByTrigger.length) {
+        sysParts.push("【触发词匹配世界书】\n" + matchedByTrigger.map(w => `${w.name}：${w.content}`).join("\n"));
+      }
+      // 7. 匹配到的人设独立记忆
+      const mems = this.matchMemories(persona, contextText);
+      if (mems.length) {
+        sysParts.push("【角色独立记忆】\n" + mems.map(m => `- ${m.content}${m.permanent ? "（永久）" : ""}`).join("\n"));
+      }
+      // 8. 感知现实时间
+      if (persona && persona.perceiveTime) {
+        sysParts.push(`【感知现实时间】${realTimePromptText()}`);
+      }
+      // 9. AI 心声 innerThought（作为内部参考）
+      if (innerThought && innerThought.trim()) {
+        sysParts.push(`【内部参考心声 innerThought】\n${innerThought.trim()}`);
+      }
+
+      const msgs = [{ role: "system", content: sysParts.join("\n\n") }];
+      // 10. 对话历史、帖子内容、评论上下文
+      historyMessages.forEach(m => msgs.push(m));
+      if (userInstruction) {
+        msgs.push({ role: "user", content: userInstruction });
+      }
+      return msgs;
+    }
+  };
+
+  const AIHelper = {
+    abortController: null,
+    requireReady() {
+      if (!Store.isApiReady()) {
+        App.toast("请先前往「接口与设置」配置 OpenAI 兼容接口地址、密钥与模型名称，再使用 AI 生成功能。", "warn");
+        return false;
+      }
+      return true;
+    },
+    async callChat(messages, signal) {
+      if (!this.requireReady()) throw new Error("API_NOT_CONFIGURED");
+      const cfg = Store.state.apiConfig;
+      let url = cfg.baseUrl.trim().replace(/\/+$/, "");
+      if (!url.endsWith("/chat/completions")) {
+        url = url.endsWith("/v1") ? url + "/chat/completions" : url + "/v1/chat/completions";
+      }
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + cfg.apiKey.trim()
+        },
+        body: JSON.stringify({
+          model: cfg.model.trim(),
+          messages,
+          temperature: Number(cfg.temperature ?? 0.7)
+        }),
+        signal
+      });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        throw new Error(`接口请求失败（${res.status}）：${errText.slice(0, 180)}`);
+      }
+      const data = await res.json();
+      const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      if (!text) throw new Error("接口返回为空，请检查模型配置。");
+      return String(text).trim();
+    },
+    splitSentences(text, minCount = 1, maxCount = 3) {
+      const clean = String(text || "").trim();
+      if (!clean) return [];
+      const parts = clean.split(/\n+/).flatMap(line => line.split(/(?<=[。！？；])/)).map(s => s.trim()).filter(Boolean);
+      if (parts.length <= maxCount) return parts.length >= minCount ? parts : [clean];
+      const target = Math.max(minCount, Math.min(maxCount, parts.length));
+      const merged = [];
+      const size = Math.ceil(parts.length / target);
+      for (let i = 0; i < parts.length; i += size) {
+        merged.push(parts.slice(i, i + size).join(""));
+      }
+      return merged.slice(0, maxCount);
+    }
+  };
+
+  const Notify = {
+    playBeep() {
+      if (!Store.state.uiSettings.enableSound) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return App.toast("当前浏览器不支持内联音频提示。", "warn");
+        const ctx = new Ctx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 660;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 160);
+      } catch {
+        App.toast("提示音播放失败，可能需要用户先与页面交互。", "warn");
+      }
+    },
+    vibrate() {
+      if (!Store.state.uiSettings.enableVibrate) return;
+      if (navigator.vibrate) navigator.vibrate(120);
+      else App.toast("当前设备或浏览器不支持震动 API。", "warn");
+    },
+    desktop(title, body) {
+      if (!Store.state.uiSettings.enableDesktopNotify) return;
+      if (!("Notification" in window)) return App.toast("当前浏览器不支持桌面通知 API。", "warn");
+      if (Notification.permission === "granted") {
+        new Notification(title, { body });
+      } else if (Notification.permission === "default") {
+        Notification.requestPermission().then(p => {
+          if (p === "granted") new Notification(title, { body });
+        });
+      }
+    }
+  };
+
+  const App = {
+    route: "forum",
+    activeConvId: null,
+    activePostId: null,
+    forumFilter: { sort: "latest", keyword: "", board: "", source: "", visibility: "" },
+    wbGroupFilter: "",
+    memPersonaFilter: "",
+    chatSearch: "",
+    multiSelectMode: false,
+    selectedMsgIds: [],
+    lightboxList: [],
+    lightboxIdx: 0,
+    lightboxDeg: 0,
+    confirmResolve: null,
+    batchAbort: null,
+    autoReplyCountMap: {},
+    lastGroupReplyAt: 0,
+    navItems: [
+      { id: "forum", code: "坛", label: "论坛" },
+      { id: "chat", code: "信", label: "私信与群聊" },
+      { id: "contacts", code: "友", label: "通讯录" },
+      { id: "personas", code: "人", label: "人设系统" },
+      { id: "worldbooks", code: "书", label: "世界书" },
+      { id: "memories", code: "忆", label: "AI 记忆" },
+      { id: "wallet", code: "钱", label: "钱包与账单" },
+      { id: "recycle", code: "收", label: "回收站" },
+      { id: "settings", code: "设", label: "接口与设置" }
+    ],
+
+    init() {
+      Store.load();
+      this.applyTheme();
+      this.renderNav();
+      this.renderTopbar();
+      this.navigate("forum");
+      document.addEventListener("click", (e) => {
+        const sb = document.getElementById("sidebar");
+        if (window.innerWidth <= 860 && sb.classList.contains("mobile-open") && !sb.contains(e.target) && !e.target.closest(".topbar-left")) {
+          sb.classList.remove("mobile-open");
+        }
+      });
+      document.addEventListener("paste", (e) => {
+        if (this.route !== "chat" && this.route !== "forum") return;
+        const items = (e.clipboardData || {}).items || [];
+        for (const it of items) {
+          if (it.type && it.type.startsWith("image/")) {
+            const file = it.getAsFile();
+            if (file) {
+              this.readImageFile(file, (dataUrl) => {
+                if (this.route === "chat" && this.activeConvId) {
+                  this.sendMessage(this.activeConvId, "image", dataUrl);
+                } else {
+                  this.toast("已读取粘贴图片，可在发帖或聊天区域上传。", "success");
+                }
+              });
+            }
+          }
+        }
+      });
+    },
+
+    applyTheme() {
+      const s = Store.state.uiSettings;
+      let t = s.theme;
+      if (t === "system") {
+        t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.setAttribute("data-theme", t);
+      document.documentElement.setAttribute("data-density", s.density || "comfortable");
+      document.documentElement.style.setProperty("--primary", s.primaryColor || "#2563eb");
+      document.documentElement.style.setProperty("--font-size", (s.fontSize || 14) + "px");
+      document.getElementById("sidebar").classList.toggle("collapsed", Boolean(s.sidebarCollapsed));
+    },
+
+    toggleSidebar() {
+      Store.state.uiSettings.sidebarCollapsed = !Store.state.uiSettings.sidebarCollapsed;
+      Store.save();
+      this.applyTheme();
+    },
+    toggleMobileSidebar() {
+      document.getElementById("sidebar").classList.toggle("mobile-open");
+    },
+
+    toast(msg, type = "info") {
+      const wrap = document.getElementById("toastWrap");
+      const el = document.createElement("div");
+      el.className = "toast " + type;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    },
+
+    confirm(title, text) {
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmText").innerHTML = text;
+      document.getElementById("confirmMask").classList.add("show");
+      return new Promise(resolve => { this.confirmResolve = resolve; });
+    },
+    resolveConfirm(ok) {
+      document.getElementById("confirmMask").classList.remove("show");
+      if (this.confirmResolve) {
+        this.confirmResolve(ok);
+        this.confirmResolve = null;
+      }
+    },
+
+    openModal(title, html) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").innerHTML = html;
+      document.getElementById("modalMask").classList.add("show");
+    },
+    closeModal() {
+      document.getElementById("modalMask").classList.remove("show");
+      document.getElementById("modalBody").innerHTML = "";
+    },
+
+    openLightbox(list, idx = 0) {
+      if (!list || !list.length) return;
+      this.lightboxList = list;
+      this.lightboxIdx = idx;
+      this.lightboxDeg = 0;
+      this.updateLightbox();
+      document.getElementById("lightbox").classList.add("show");
+    },
+    updateLightbox() {
+      const img = document.getElementById("lightboxImg");
+      img.src = this.lightboxList[this.lightboxIdx];
+      img.style.transform = `rotate(${this.lightboxDeg}deg)`;
+      document.getElementById("lightboxIndex").textContent = `${this.lightboxIdx + 1} / ${this.lightboxList.length}`;
+    },
+    lightboxStep(delta) {
+      if (!this.lightboxList.length) return;
+      this.lightboxIdx = (this.lightboxIdx + delta + this.lightboxList.length) % this.lightboxList.length;
+      this.lightboxDeg = 0;
+      this.updateLightbox();
+    },
+    lightboxRotate() {
+      this.lightboxDeg = (this.lightboxDeg + 90) % 360;
+      this.updateLightbox();
+    },
+    lightboxFullscreen() {
+      const el = document.getElementById("lightbox");
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (el.requestFullscreen) el.requestFullscreen();
+    },
+    lightboxDownload() {
+      const src = this.lightboxList[this.lightboxIdx];
+      const a = document.createElement("a");
+      a.href = src;
+      a.download = `图片_${Date.now()}.png`;
+      a.click();
+    },
+    closeLightbox() {
+      document.getElementById("lightbox").classList.remove("show");
+    },
+
+    readImageFile(file, cb) {
+      if (!file || !file.type.startsWith("image/")) {
+        return this.toast("仅支持上传常见图片格式（PNG、JPG、WEBP、GIF）。", "error");
+      }
+      if (file.size > 3 * 1024 * 1024) {
+        return this.toast("图片大小不能超过 3MB。", "error");
+      }
+      const reader = new FileReader();
+      reader.onload = () => cb(reader.result);
+      reader.readAsDataURL(file);
+    },
+
+    renderNav() {
+      document.getElementById("navList").innerHTML = this.navItems.map(it => `
+        <button class="nav-item ${this.route === it.id ? "active" : ""}" onclick="App.navigate('${it.id}')">
+          <span class="nav-badge">${it.code}</span>
+          <span class="nav-label">${it.label}</span>
+        </button>
+      `).join("");
+    },
+
+    renderTopbar() {
+      const accSel = document.getElementById("accountSwitcher");
+      accSel.innerHTML = Store.state.accounts.map(a => `<option value="${a.id}" ${a.id === Store.state.activeAccountId ? "selected" : ""}>账号：${esc(a.nickname)}</option>`).join("");
+      const selfSel = document.getElementById("selfPersonaSwitcher");
+      const d = Store.d();
+      selfSel.innerHTML = d.selfPersonas.map(p => `<option value="${p.id}" ${p.id === d.activeSelfPersonaId ? "selected" : ""}>本人：${esc(p.name)}</option>`).join("");
+      const adminToggle = document.getElementById("adminModeToggle");
+      adminToggle.checked = Boolean(Store.state.adminMode);
+      document.getElementById("adminBadge").style.display = Store.state.adminMode ? "inline-block" : "none";
+      const pill = document.getElementById("apiStatusPill");
+      if (Store.isApiReady()) {
+        pill.className = "status-pill ok";
+        pill.textContent = "接口已配置：" + Store.state.apiConfig.model;
+      } else {
+        pill.className = "status-pill warn";
+        pill.textContent = "接口未配置（AI 功能已禁用）";
+      }
+    },
+
+    switchAccount(id) {
+      Store.state.activeAccountId = id;
+      Store.save();
+      this.activeConvId = null;
+      this.activePostId = null;
+      this.renderTopbar();
+      this.navigate(this.route);
+      this.toast("已切换账号，数据已隔离加载。", "success");
+    },
+    switchSelfPersona(id) {
+      Store.d().activeSelfPersonaId = id;
+      Store.save();
+      this.toast("已切换当前本人人设。", "success");
+      this.navigate(this.route);
+    },
+    toggleAdminMode(on) {
+      Store.state.adminMode = Boolean(on);
+      Store.save();
+      this.renderTopbar();
+      this.renderCurrent();
+      this.toast(on ? "已开启管理员模式，所有编辑与删除变更将留存记录。" : "已退出管理员模式，恢复普通权限。", "info");
+    },
+
+    navigate(route) {
+      this.route = route;
+      document.getElementById("sidebar").classList.remove("mobile-open");
+      this.renderNav();
+      this.renderCurrent();
+    },
+
+    renderCurrent() {
+      this.renderTopbar();
+      const area = document.getElementById("viewArea");
+      switch (this.route) {
+        case "forum": this.renderForum(area); break;
+        case "chat": this.renderChat(area); break;
+        case "contacts": this.renderContacts(area); break;
+        case "personas": this.renderPersonas(area); break;
+        case "worldbooks": this.renderWorldbooks(area); break;
+        case "memories": this.renderMemories(area); break;
+        case "wallet": this.renderWallet(area); break;
+        case "recycle": this.renderRecycle(area); break;
+        case "settings": this.renderSettings(area); break;
+        default: this.renderForum(area);
+      }
+    },
+
+    avatarHtml(persona, cls = "") {
+      const name = persona ? persona.name : "未知";
+      const id = persona ? persona.id : "";
+      const inner = persona && persona.avatar ? `<img src="${persona.avatar}" alt="${esc(name)}">` : esc(name.slice(0, 1));
+      return `<div class="avatar ${cls}" onclick="App.openProfileModal('${id}')" title="查看角色主页">${inner}</div>`;
+    },
+
+    // ================= 角色主页 =================
+    openProfileModal(personaId) {
+      const p = Store.findPersona(personaId);
+      if (!p) return this.toast("未找到该角色资料，可能已被移除。", "warn");
+      const d = Store.d();
+      const isSelf = d.selfPersonas.some(x => x.id === p.id);
+      const isFollowing = d.relations.following.includes(p.id);
+      const isMutual = Store.isMutual(p.id);
+      const postCount = d.posts.filter(x => x.authorId === p.id).length;
+      const likeCount = d.posts.filter(x => x.authorId === p.id).reduce((s, x) => s + (x.likes || 0), 0);
+      const cmtCount = d.posts.reduce((s, x) => s + x.comments.filter(c => c.authorId === p.id).length, 0);
+      const source = isSelf ? "本人人设" : (p.source || (d.randomCharacterPool.some(x => x.id === p.id) ? "随机角色池" : "他人人设库"));
+
+      this.openModal("角色主页", `
+        <div class="row" style="align-items:flex-start;">
+          ${this.avatarHtml(p, "lg")}
+          <div style="flex:1;">
+            <div class="row-between">
+              <div>
+                <strong style="font-size:18px;">${esc(p.name)}</strong>
+                <span class="tag primary">${esc(source)}</span>
+                ${isMutual ? `<span class="tag">互相关注</span>` : ""}
+              </div>
+              <div class="row">
+                ${!isSelf ? `
+                  <button class="${isFollowing ? "" : "primary"}" onclick="App.toggleFollow('${p.id}'); App.openProfileModal('${p.id}')">${isFollowing ? "已关注" : "关注"}</button>
+                  <button onclick="App.startPrivateChat('${p.id}'); App.closeModal()">私信</button>
+                ` : `<span class="muted">本人主页</span>`}
+              </div>
+            </div>
+            <div class="muted" style="margin-top:4px;">性别：${esc(p.gender || "未知")} ｜ 备注：${esc(p.remark || "无")} ｜ 微信号：${esc(p.wechatId || "未填写")}</div>
+            <div style="margin-top:6px;">${(p.traits || "").split(/[,，]/).filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+          </div>
+        </div>
+        <div class="hr"></div>
+        <div class="grid-3" style="text-align:center;">
+          <div class="card" style="margin:0;"><strong>${postCount}</strong><div class="muted">发帖统计</div></div>
+          <div class="card" style="margin:0;"><strong>${likeCount}</strong><div class="muted">获赞数量</div></div>
+          <div class="card" style="margin:0;"><strong>${cmtCount}</strong><div class="muted">评论数量</div></div>
+        </div>
+        <div style="margin-top:12px;">
+          <div class="field"><label>人设简介</label><div>${esc(p.bio || "暂无简介")}</div></div>
+          <div class="field"><label>背景故事</label><div>${esc(p.background || "暂无背景")}</div></div>
+          <div class="field"><label>说话口吻</label><div>${esc(p.tone || "暂无说明")}</div></div>
+        </div>
+        ${!isSelf ? `<div class="muted">说明：他人主页为只读视图，如需编辑人设资料请前往「人设系统」。</div>` : ""}
+      `);
+    },
+
+    toggleFollow(targetId) {
+      const r = Store.d().relations;
+      const idx = r.following.indexOf(targetId);
+      if (idx >= 0) {
+        r.following.splice(idx, 1);
+        this.toast("已取消关注。");
+      } else {
+        r.following.push(targetId);
+        // 若对方为他人AI且未拉黑，模拟自动回关以便互关进入通讯录
+        if (!r.followers.includes(targetId) && !r.blacklist.includes(targetId)) {
+          r.followers.push(targetId);
+        }
+        this.toast(Store.isMutual(targetId) ? "双方已互相关注，已自动加入通讯录。" : "关注成功。", "success");
+      }
+      Store.save();
+    },
+
+    startPrivateChat(targetId) {
+      const d = Store.d();
+      const target = Store.findPersona(targetId);
+      if (!target) return;
+      let conv = d.conversations.find(c => c.type === "private" && c.targetId === targetId);
+      if (!conv) {
+        conv = {
+          id: uid("conv"),
+          type: "private",
+          name: target.name,
+          targetId,
+          memberIds: [Store.selfPersona().id, targetId],
+          pinned: false,
+          muted: false,
+          unread: 0,
+          draft: "",
+          lastReadMsgId: null
+        };
+        d.conversations.unshift(conv);
+        Store.save();
+      }
+      this.activeConvId = conv.id;
+      this.navigate("chat");
+    },
+
+    // ================= 六、论坛模块 =================
+    renderForum(area) {
+      if (this.activePostId) {
+        return this.renderPostDetail(area, this.activePostId);
+      }
+      const d = Store.d();
+      const apiReady = Store.isApiReady();
+      const wv = d.worldviews.find(w => w.id === d.activeWorldviewId);
+      const viewMode = Store.state.uiSettings.postViewMode || "large";
+      const f = this.forumFilter;
+
+      let posts = d.posts.filter(p => !p.hidden);
+      if (f.visibility === "public") posts = posts.filter(p => p.visibility === "public");
+      if (f.visibility === "private") posts = posts.filter(p => p.visibility === "private");
+      if (f.board) posts = posts.filter(p => p.board === f.board);
+      if (f.source) posts = posts.filter(p => p.authorSource === f.source);
+      if (f.keyword) {
+        const kw = f.keyword.toLowerCase();
+        posts = posts.filter(p => (p.title + " " + p.content + " " + (p.tags || []).join(" ")).toLowerCase().includes(kw));
+      }
+      posts.sort((a, b) => {
+        if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+        if (f.sort === "hot") return (b.likes + b.comments.length * 2) - (a.likes + a.comments.length * 2);
+        if (f.sort === "comments") return b.comments.length - a.comments.length;
+        return b.createdAt.localeCompare(a.createdAt);
+      });
+
+      const boards = [...new Set(d.posts.map(p => p.board).filter(Boolean))];
+      const sources = [...new Set(d.posts.map(p => p.authorSource).filter(Boolean))];
+
+      area.innerHTML = `
+        <div class="card">
+          <div class="row-between">
+            <strong>世界观与文风面板</strong>
+            <div class="row">
+              <button class="small" onclick="App.openWorldviewModal()">管理世界观/文风</button>
+              <button class="small" onclick="App.toggleWorldviewPanel()">${d.worldviewPanelCollapsed ? "展开" : "折叠"}</button>
+            </div>
+          </div>
+          ${!d.worldviewPanelCollapsed && wv ? `
+            <div style="margin-top:8px;" class="grid-2">
+              <div class="field">
+                <label>当前世界观</label>
+                <select onchange="App.switchWorldview(this.value)">
+                  ${d.worldviews.map(w => `<option value="${w.id}" ${w.id === d.activeWorldviewId ? "selected" : ""}>${esc(w.name)}</option>`).join("")}
+                </select>
+              </div>
+              <div class="field">
+                <label>当前文风</label>
+                <select onchange="App.switchStyle(this.value)">
+                  ${wv.styles.map((s, idx) => `<option value="${idx}" ${idx === (wv.activeStyleIdx || 0) ? "selected" : ""}>${esc(s.name)}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div class="muted">${esc(wv.description)} ｜ 文风提示：${esc((wv.styles[wv.activeStyleIdx || 0] || {}).prompt || "未设置")}</div>
+          ` : ""}
+        </div>
+
+        <div class="card">
+          <div class="row-between">
+            <strong>发布与生成</strong>
+            <div class="row">
+              <button class="primary" onclick="App.openNewPostModal()">发布新帖</button>
+              <button ${apiReady ? "" : "disabled"} onclick="App.openBatchPostModal()">AI 批量生成帖子</button>
+              <button class="small" onclick="App.openViewHistoryModal()">浏览历史 (${d.viewHistory.length})</button>
+            </div>
+          </div>
+          ${!apiReady ? `<div class="muted" style="margin-top:6px; color:var(--warning);">提示：当前未配置 API 接口，AI 草稿生成、重新生成及批量生成帖子功能已禁用。</div>` : ""}
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <input type="search" placeholder="搜索标题、正文或标签..." value="${esc(f.keyword)}" style="max-width:240px;" oninput="App.forumFilter.keyword=this.value; App.renderCurrent()">
+            <select style="width:auto;" onchange="App.forumFilter.sort=this.value; App.renderCurrent()">
+              <option value="latest" ${f.sort === "latest" ? "selected" : ""}>按最新</option>
+              <option value="hot" ${f.sort === "hot" ? "selected" : ""}>按热门</option>
+              <option value="comments" ${f.sort === "comments" ? "selected" : ""}>按评论数</option>
+            </select>
+            <select style="width:auto;" onchange="App.forumFilter.board=this.value; App.renderCurrent()">
+              <option value="">全部板块</option>
+              ${boards.map(b => `<option value="${esc(b)}" ${f.board === b ? "selected" : ""}>${esc(b)}</option>`).join("")}
+            </select>
+            <select style="width:auto;" onchange="App.forumFilter.source=this.value; App.renderCurrent()">
+              <option value="">全部作者来源</option>
+              ${sources.map(s => `<option value="${esc(s)}" ${f.source === s ? "selected" : ""}>${esc(s)}</option>`).join("")}
+            </select>
+            <select style="width:auto;" onchange="App.forumFilter.visibility=this.value; App.renderCurrent()">
+              <option value="">全部可见性</option>
+              <option value="public" ${f.visibility === "public" ? "selected" : ""}>公开</option>
+              <option value="private" ${f.visibility === "private" ? "selected" : ""}>仅自己可见</option>
+            </select>
+            <select style="width:auto;" onchange="App.setPostViewMode(this.value)">
+              <option value="large" ${viewMode === "large" ? "selected" : ""}>大图卡片</option>
+              <option value="compact" ${viewMode === "compact" ? "selected" : ""}>紧凑卡片</option>
+              <option value="text" ${viewMode === "text" ? "selected" : ""}>无图模式</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="${viewMode === "compact" ? "post-grid-compact" : "post-grid-large"}">
+          ${posts.length ? posts.map(p => this.renderPostCard(p, viewMode, f.keyword)).join("") : `<div class="card muted">暂无符合条件的帖子。</div>`}
+        </div>
+      `;
+    },
+
+    renderPostCard(p, viewMode, kw) {
+      const author = Store.findPersona(p.authorId);
+      const isSelfPost = Store.d().selfPersonas.some(x => x.id === p.authorId);
+      const canEdit = isSelfPost || Store.state.adminMode;
+      const showImg = viewMode !== "text" && p.images && p.images.length;
+      return `
+        <article class="card">
+          <div class="row-between">
+            <div class="row">
+              ${this.avatarHtml(author)}
+              <div>
+                <div><strong>${esc(author ? author.name : "已移除作者")}</strong> <span class="tag">${esc(p.authorSource || "未知来源")}</span> ${p.aiGenerated ? `<span class="tag warn">AI生成</span>` : ""}</div>
+                <div class="muted">${esc(p.createdAt)} ｜ 板块：${esc(p.board || "综合")}</div>
+              </div>
+            </div>
+            <div>
+              ${p.pinned ? `<span class="tag primary">置顶</span>` : ""}
+              ${p.featured ? `<span class="tag primary">精华</span>` : ""}
+              ${p.locked ? `<span class="tag danger">锁定</span>` : ""}
+              ${p.visibility === "private" ? `<span class="tag">仅自己可见</span>` : ""}
+            </div>
+          </div>
+          <h3 style="margin:8px 0 4px; cursor:pointer;" onclick="App.openPostDetail('${p.id}')">${highlightText(p.title, kw)}</h3>
+          <div style="cursor:pointer; white-space:pre-wrap;" onclick="App.openPostDetail('${p.id}')">${highlightText(viewMode === "compact" ? p.content.slice(0, 100) + (p.content.length > 100 ? "..." : "") : p.content, kw)}</div>
+          ${showImg ? (viewMode === "large" ? `<img class="post-cover" src="${p.images[0]}" alt="配图" onclick="App.openLightbox(${JSON.stringify(p.images).replace(/"/g, "&quot;")}, 0)">` : `<div class="img-grid">${p.images.slice(0, 4).map((im, i) => `<img src="${im}" alt="配图" onclick="App.openLightbox(${JSON.stringify(p.images).replace(/"/g, "&quot;")}, ${i})">`).join("")}</div>`) : ""}
+          <div style="margin-top:8px;">${(p.tags || []).map(t => `<span class="tag">#${esc(t)}</span>`).join("")}</div>
+          <div class="row" style="margin-top:8px;">
+            <button class="small ${p.likedByMe ? "active" : ""}" onclick="App.togglePostLike('${p.id}')">赞 ${p.likes}</button>
+            <button class="small ${p.dislikedByMe ? "active" : ""}" onclick="App.togglePostDislike('${p.id}')">踩 ${p.dislikes}</button>
+            <button class="small" onclick="App.openPostDetail('${p.id}')">评论 ${p.comments.length}</button>
+            <button class="small ${p.bookmarked ? "active" : ""}" onclick="App.togglePostBookmark('${p.id}')">${p.bookmarked ? "已收藏" : "收藏"}</button>
+            <button class="small" onclick="App.sharePost('${p.id}')">复制分享</button>
+            <button class="small" onclick="App.markPostHidden('${p.id}')">不感兴趣</button>
+            <button class="small" onclick="App.toast('已记录举报信息，将由本地管理员核查。','info')">举报</button>
+            ${canEdit ? `
+              <button class="small" onclick="App.togglePostFlag('${p.id}','pinned')">${p.pinned ? "取消置顶" : "置顶"}</button>
+              <button class="small" onclick="App.togglePostFlag('${p.id}','featured')">${p.featured ? "取消精华" : "精华"}</button>
+              <button class="small" onclick="App.togglePostFlag('${p.id}','locked')">${p.locked ? "解锁" : "锁定"}</button>
+              <button class="small danger" onclick="App.deletePost('${p.id}')">删除</button>
+            ` : ""}
+          </div>
+        </article>
+      `;
+    },
+
+    setPostViewMode(mode) {
+      Store.state.uiSettings.postViewMode = mode;
+      Store.save();
+      this.renderCurrent();
+    },
+    toggleWorldviewPanel() {
+      Store.d().worldviewPanelCollapsed = !Store.d().worldviewPanelCollapsed;
+      Store.save();
+      this.renderCurrent();
+    },
+    switchWorldview(id) {
+      Store.d().activeWorldviewId = id;
+      Store.save();
+      this.renderCurrent();
+    },
+    switchStyle(idx) {
+      const wv = Store.d().worldviews.find(w => w.id === Store.d().activeWorldviewId);
+      if (wv) { wv.activeStyleIdx = Number(idx); Store.save(); }
+      this.renderCurrent();
+    },
+    togglePostLike(id) {
+      const p = Store.d().posts.find(x => x.id === id);
+      if (!p) return;
+      p.likedByMe = !p.likedByMe;
+      p.likes += p.likedByMe ? 1 : -1;
+      if (p.likedByMe && p.dislikedByMe) { p.dislikedByMe = false; p.dislikes--; }
+      Store.save();
+      this.renderCurrent();
+    },
+    togglePostDislike(id) {
+      const p = Store.d().posts.find(x => x.id === id);
+      if (!p) return;
+      p.dislikedByMe = !p.dislikedByMe;
+      p.dislikes += p.dislikedByMe ? 1 : -1;
+      if (p.dislikedByMe && p.likedByMe) { p.likedByMe = false; p.likes--; }
+      Store.save();
+      this.renderCurrent();
+    },
+    togglePostBookmark(id) {
+      const p = Store.d().posts.find(x => x.id === id);
+      if (!p) return;
+      p.bookmarked = !p.bookmarked;
+      Store.save();
+      this.renderCurrent();
+    },
+    togglePostFlag(id, flag) {
+      const p = Store.d().posts.find(x => x.id === id);
+      if (!p) return;
+      p[flag] = !p[flag];
+      if (Store.state.adminMode) Store.logAdmin("修改帖子标记", `${p.title} -> ${flag}=${p[flag]}`);
+      Store.save();
+      this.renderCurrent();
+    },
+    markPostHidden(id) {
+      const p = Store.d().posts.find(x => x.id === id);
+      if (!p) return;
+      p.hidden = true;
+      Store.save();
+      this.toast("已将该帖子设为不感兴趣并隐藏。");
+      this.renderCurrent();
+    },
+    sharePost(id) {
+      const p = Store.d().posts.find(x => x.id === id);
+      if (!p) return;
+      p.shares = (p.shares || 0) + 1;
+      Store.save();
+      navigator.clipboard?.writeText(`【${p.title}】\n${p.content}`).catch(() => {});
+      this.toast("帖子内容已复制到剪贴板。", "success");
+    },
+    deletePost(id) {
+      const d = Store.d();
+      const idx = d.posts.findIndex(x => x.id === id);
+      if (idx < 0) return;
+      const [removed] = d.posts.splice(idx, 1);
+      d.recycleBin.unshift({ id: uid("bin"), kind: "post", label: "帖子：" + removed.title, deletedAt: nowStr(), data: removed });
+      if (Store.state.adminMode) Store.logAdmin("删除帖子", removed.title);
+      Store.save();
+      this.activePostId = null;
+      this.toast("帖子已移入回收站，可在回收站恢复。");
+      this.renderCurrent();
+    },
+    openViewHistoryModal() {
+      const d = Store.d();
+      const rows = d.viewHistory.map(h => {
+        const p = d.posts.find(x => x.id === h.postId);
+        return `<div class="row-between" style="padding:6px 0; border-bottom:1px solid var(--border);">
+          <span>${p ? `<a href="javascript:void(0)" onclick="App.closeModal(); App.openPostDetail('${p.id}')">${esc(p.title)}</a>` : "已删除帖子"}</span>
+          <span class="muted">${esc(h.at)}</span>
+        </div>`;
+      }).join("");
+      this.openModal("浏览历史", rows || `<div class="muted">暂无浏览记录。</div>`);
+    },
+
+    openNewPostModal() {
+      const d = Store.d();
+      const draft = d.postDraft || {};
+      const personas = Store.allPersonas();
+      const apiReady = Store.isApiReady();
+      this.tempPostImages = [];
+      this.openModal("发布新帖", `
+        <div class="grid-2">
+          <div class="field"><label>帖子标题</label><input type="text" id="npTitle" value="${esc(draft.title || "")}" oninput="App.savePostDraft()"></div>
+          <div class="field"><label>板块</label><input type="text" id="npBoard" value="${esc(draft.board || "综合讨论")}" oninput="App.savePostDraft()"></div>
+        </div>
+        <div class="field"><label>标签（逗号分隔）</label><input type="text" id="npTags" value="${esc(draft.tags || "")}" oninput="App.savePostDraft()"></div>
+        <div class="field"><label>正文内容</label><textarea id="npContent" style="min-height:140px;" oninput="App.savePostDraft()">${esc(draft.content || "")}</textarea></div>
+        <div class="grid-2">
+          <div class="field">
+            <label>可见性</label>
+            <select id="npVisibility">
+              <option value="public" ${draft.visibility === "public" ? "selected" : ""}>公开</option>
+              <option value="private" ${draft.visibility === "private" ? "selected" : ""}>仅自己可见</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>AI 草稿生成人设</label>
+            <select id="npAiPersona">
+              ${personas.map(p => `<option value="${p.id}">${esc(p.name)}（${esc(p._pool)}）</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>附带图片（点击或拖拽上传，不超过3MB）</label>
+          <div class="drop-zone" onclick="document.getElementById('npFile').click()">点击选择图片文件</div>
+          <input type="file" id="npFile" accept="image/*" multiple style="display:none;" onchange="App.handlePostImages(this.files)">
+          <div id="npImgPreview" class="img-grid"></div>
+        </div>
+        <div class="row-between" style="margin-top:12px;">
+          <div class="row">
+            <button ${apiReady ? "" : "disabled"} onclick="App.generatePostDraft()">AI 生成草稿</button>
+            <button onclick="App.savePostDraft(true)">手动保存草稿</button>
+          </div>
+          <button class="primary" onclick="App.submitNewPost()">确认发布</button>
+        </div>
+      `);
+    },
+    handlePostImages(files) {
+      Array.from(files).forEach(f => {
+        this.readImageFile(f, url => {
+          this.tempPostImages.push(url);
+          const el = document.getElementById("npImgPreview");
+          if (el) el.innerHTML = this.tempPostImages.map(im => `<img src="${im}" alt="预览">`).join("");
+        });
+      });
+    },
+    savePostDraft(notify = false) {
+      const d = Store.d();
+      d.postDraft = {
+        title: (document.getElementById("npTitle") || {}).value || "",
+        board: (document.getElementById("npBoard") || {}).value || "综合讨论",
+        tags: (document.getElementById("npTags") || {}).value || "",
+        content: (document.getElementById("npContent") || {}).value || "",
+        visibility: (document.getElementById("npVisibility") || {}).value || "public"
+      };
+      Store.save();
+      if (notify) this.toast("草稿已保存。", "success");
+    },
+    async generatePostDraft() {
+      if (!AIHelper.requireReady()) return;
+      const pid = document.getElementById("npAiPersona").value;
+      const persona = Store.findPersona(pid) || Store.selfPersona();
+      const board = document.getElementById("npBoard").value || "综合讨论";
+      const hint = document.getElementById("npTitle").value || "结合当前世界观写一条自然真实的社区帖子";
+      try {
+        this.toast("正在调用接口生成草稿...");
+        const msgs = PromptEngine.assembleMessages({
+          persona,
+          contextText: hint + " " + board,
+          userInstruction: `请在「${board}」板块创作一篇社区帖子草稿。主题提示：${hint}。严格输出两段：第一行以“标题：”开头，空一行后为正文。禁止使用任何 emoji。`
+        });
+        const out = await AIHelper.callChat(msgs);
+        const lines = out.split("\n");
+        let title = hint;
+        let content = out;
+        if (lines[0].startsWith("标题：") || lines[0].startsWith("标题:")) {
+          title = lines[0].replace(/^标题[：:]/, "").trim();
+          content = lines.slice(1).join("\n").trim();
+        }
+        document.getElementById("npTitle").value = title;
+        document.getElementById("npContent").value = content;
+        this.savePostDraft();
+        this.toast("AI 草稿已填入编辑框，确认后即可发布。", "success");
+      } catch (e) {
+        this.toast(e.message, "error");
+      }
+    },
+    submitNewPost() {
+      const title = (document.getElementById("npTitle").value || "").trim();
+      const content = (document.getElementById("npContent").value || "").trim();
+      if (!title || !content) return this.toast("请填写标题和正文内容。", "warn");
+      const d = Store.d();
+      const self = Store.selfPersona();
+      d.posts.unshift({
+        id: uid("post"),
+        title,
+        content,
+        board: (document.getElementById("npBoard").value || "综合讨论").trim(),
+        tags: (document.getElementById("npTags").value || "").split(/[,，]/).map(s => s.trim()).filter(Boolean),
+        images: this.tempPostImages || [],
+        authorId: self.id,
+        authorSource: "本人人设",
+        aiGenerated: false,
+        pinned: false,
+        featured: false,
+        locked: false,
+        visibility: document.getElementById("npVisibility").value,
+        createdAt: nowStr(),
+        likes: 0,
+        dislikes: 0,
+        likedByMe: false,
+        dislikedByMe: false,
+        bookmarked: false,
+        hidden: false,
+        shares: 0,
+        poll: null,
+        comments: []
+      });
+      d.postDraft = { title: "", content: "", board: "综合讨论", tags: "", visibility: "public" };
+      Store.save();
+      this.closeModal();
+      this.toast("帖子发布成功。", "success");
+      this.renderCurrent();
+    },
+
+    openBatchPostModal() {
+      if (!AIHelper.requireReady()) return;
+      const lib = Store.d().libraryPersonas;
+      this.openModal("AI 批量生成帖子（模式 A～E）", `
+        <div class="grid-2">
+          <div class="field">
+            <label>生成模式</label>
+            <select id="bpMode" onchange="document.getElementById('bpTargetRow').style.display=this.value==='C'?'block':'none'; document.getElementById('bpRatioRow').style.display=this.value==='E'?'block':'none';">
+              <option value="A">模式A：通讯录互关人设发帖</option>
+              <option value="B">模式B：他人人设库随机抽取</option>
+              <option value="C">模式C：指定单一角色批量发帖</option>
+              <option value="D">模式D：现场生成全新人设并发帖（存入随机角色池）</option>
+              <option value="E">模式E：库内与随机人设混合池发帖</option>
+            </select>
+          </div>
+          <div class="field"><label>生成条数（1～50）</label><input type="number" id="bpCount" min="1" max="50" value="3"></div>
+        </div>
+        <div class="field" id="bpTargetRow" style="display:none;">
+          <label>指定角色（模式C）</label>
+          <select id="bpTargetId">${lib.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>
+        </div>
+        <div class="field" id="bpRatioRow" style="display:none;">
+          <label>混合池中随机新角色占比（0%～100%）</label>
+          <input type="number" id="bpRandomRatio" min="0" max="100" value="50">
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>目标板块</label><input type="text" id="bpBoard" value="综合讨论"></div>
+          <div class="field"><label>默认标签（逗号分隔）</label><input type="text" id="bpTags" value="社区日常"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>字数下限</label><input type="number" id="bpMinWords" value="60"></div>
+          <div class="field"><label>字数上限</label><input type="number" id="bpMaxWords" value="220"></div>
+        </div>
+        <div class="row" style="margin-bottom:10px;">
+          <label class="inline-check"><input type="checkbox" id="bpStyleNick" checked> 随机人设生成适配文风昵称</label>
+          <label class="inline-check"><input type="checkbox" id="bpAutoCmt"> 自动生成1条模拟评论</label>
+        </div>
+        <div id="bpProgressWrap" style="display:none; margin-bottom:10px;">
+          <div class="progress-bar"><div class="progress-fill" id="bpFill"></div></div>
+          <div class="muted" id="bpStatus" style="margin-top:4px;">准备中...</div>
+        </div>
+        <div class="row" style="justify-content:flex-end;">
+          <button id="bpAbortBtn" style="display:none;" onclick="if(App.batchAbort) App.batchAbort.abort()">中止生成</button>
+          <button class="primary" id="bpStartBtn" onclick="App.runBatchPosts()">开始批量生成</button>
+        </div>
+      `);
+    },
+
+    async runBatchPosts() {
+      if (!AIHelper.requireReady()) return;
+      const d = Store.d();
+      const mode = document.getElementById("bpMode").value;
+      const count = Math.max(1, Math.min(50, Number(document.getElementById("bpCount").value || 1)));
+      const board = document.getElementById("bpBoard").value || "综合讨论";
+      const tags = (document.getElementById("bpTags").value || "").split(/[,，]/).map(s => s.trim()).filter(Boolean);
+      const minW = Number(document.getElementById("bpMinWords").value || 60);
+      const maxW = Number(document.getElementById("bpMaxWords").value || 220);
+      const autoCmt = document.getElementById("bpAutoCmt").checked;
+      const ratio = Math.max(0, Math.min(100, Number(document.getElementById("bpRandomRatio").value || 50)));
+
+      const mutuals = d.libraryPersonas.filter(p => Store.isMutual(p.id));
+      if (mode === "A" && !mutuals.length) return this.toast("通讯录暂无互关联系人，请先添加互关角色或切换模式。", "warn");
+      if ((mode === "B" || mode === "C") && !d.libraryPersonas.length) return this.toast("他人人设库为空，请先创建人设。", "warn");
+
+      this.batchAbort = new AbortController();
+      document.getElementById("bpProgressWrap").style.display = "block";
+      document.getElementById("bpAbortBtn").style.display = "inline-block";
+      document.getElementById("bpStartBtn").disabled = true;
+
+      let done = 0;
+      for (let i = 0; i < count; i++) {
+        if (this.batchAbort.signal.aborted) break;
+        document.getElementById("bpStatus").textContent = `正在生成第 ${i + 1} / ${count} 条...`;
+        try {
+          let author = null;
+          let sourceLabel = "他人人设库";
+          const useRandom = mode === "D" || (mode === "E" && Math.random() * 100 < ratio);
+
+          if (useRandom) {
+            const pMsgs = PromptEngine.assembleMessages({
+              persona: null,
+              contextText: board,
+              userInstruction: `依据当前世界观与文风，生成一个全新且真实的角色人设。请只输出纯 JSON 对象，字段：name, gender, remark, bio, background, tone, promptText。禁止 emoji。`
+            });
+            const rawP = await AIHelper.callChat(pMsgs, this.batchAbort.signal);
+            const jsonMatch = rawP.match(/\{[\s\S]*\}/);
+            const obj = jsonMatch ? safeJsonParse(jsonMatch[0]) : null;
+            author = {
+              id: uid("rnd"),
+              name: (obj && obj.name) || ("新成员" + (i + 1)),
+              gender: (obj && obj.gender) || "未知",
+              remark: (obj && obj.remark) || "随机生成",
+              wechatId: "wx_" + Math.random().toString(36).slice(2, 8),
+              avatar: "",
+              bio: (obj && obj.bio) || "社区新成员。",
+              background: (obj && obj.background) || "",
+              tone: (obj && obj.tone) || "自然口语",
+              promptText: (obj && obj.promptText) || "社区成员，纯中文交流，不用表情符号。",
+              minMsgs: 1,
+              maxMsgs: 2,
+              perceiveTime: false,
+              memoryEnabled: true,
+              autoReplyEnabled: true,
+              worldbookIds: d.worldbooks.filter(w => w.globalApply).map(w => w.id),
+              source: "随机角色池"
+            };
+            d.randomCharacterPool.unshift(author);
+            sourceLabel = "随机角色池";
+          } else if (mode === "A") {
+            author = mutuals[Math.floor(Math.random() * mutuals.length)];
+            sourceLabel = "通讯录";
+          } else if (mode === "C") {
+            author = d.libraryPersonas.find(p => p.id === document.getElementById("bpTargetId").value) || d.libraryPersonas[0];
+            sourceLabel = "指定角色";
+          } else {
+            author = d.libraryPersonas[Math.floor(Math.random() * d.libraryPersonas.length)];
+            sourceLabel = "他人人设库";
+          }
+
+          const postMsgs = PromptEngine.assembleMessages({
+            persona: author,
+            contextText: board + " " + tags.join(" "),
+            userInstruction: `请在「${board}」板块发布一篇原创社区帖子，字数控制在 ${minW} 至 ${maxW} 字之间。第一行以“标题：”开头，空一行后写正文。禁止 emoji。`
+          });
+          const rawPost = await AIHelper.callChat(postMsgs, this.batchAbort.signal);
+          const lines = rawPost.split("\n");
+          let title = `${author.name}的分享`;
+          let content = rawPost;
+          if (lines[0].startsWith("标题：") || lines[0].startsWith("标题:")) {
+            title = lines[0].replace(/^标题[：:]/, "").trim();
+            content = lines.slice(1).join("\n").trim();
+          }
+
+          const post = {
+            id: uid("post"),
+            title,
+            content,
+            board,
+            tags,
+            images: [],
+            authorId: author.id,
+            authorSource: sourceLabel,
+            aiGenerated: true,
+            pinned: false,
+            featured: false,
+            locked: false,
+            visibility: "public",
+            createdAt: nowStr(),
+            likes: 0,
+            dislikes: 0,
+            likedByMe: false,
+            dislikedByMe: false,
+            bookmarked: false,
+            hidden: false,
+            shares: 0,
+            poll: null,
+            comments: []
+          };
+
+          if (autoCmt && d.libraryPersonas.length) {
+            const commenter = d.libraryPersonas.find(p => p.id !== author.id) || d.libraryPersonas[0];
+            const cOut = await AIHelper.callChat(PromptEngine.assembleMessages({
+              persona: commenter,
+              contextText: title + "\n" + content,
+              userInstruction: `请针对帖子《${title}》写一条自然简短的中文评论（15～60字）。禁止 emoji。`
+            }), this.batchAbort.signal);
+            post.comments.push({
+              id: uid("cmt"),
+              authorId: commenter.id,
+              authorSource: "他人人设库",
+              content: cOut,
+              createdAt: nowStr(),
+              likes: 0,
+              dislikes: 0,
+              likedByMe: false,
+              dislikedByMe: false,
+              parentId: null,
+              replyToId: null,
+              edited: false,
+              editHistory: [],
+              aiGenerated: true
+            });
+          }
+
+          d.posts.unshift(post);
+          done++;
+          Store.save();
+          document.getElementById("bpFill").style.width = `${Math.round((done / count) * 100)}%`;
+        } catch (e) {
+          if (e.name === "AbortError") break;
+          this.toast(e.message, "error");
+          break;
+        }
+      }
+
+      document.getElementById("bpAbortBtn").style.display = "none";
+      document.getElementById("bpStartBtn").disabled = false;
+      document.getElementById("bpStatus").textContent = `已完成 ${done} / ${count} 条生成，已生成内容已保留。`;
+      this.renderCurrent();
+    },
+
+    // ================= 帖子详情与评论区 =================
+    openPostDetail(id) {
+      this.activePostId = id;
+      const d = Store.d();
+      d.viewHistory = [{ postId: id, at: nowStr() }, ...d.viewHistory.filter(h => h.postId !== id)].slice(0, 50);
+      Store.save();
+      this.renderCurrent();
+    },
+
+    renderPostDetail(area, id) {
+      const d = Store.d();
+      const p = d.posts.find(x => x.id === id);
+      if (!p) { this.activePostId = null; return this.renderForum(area); }
+      const author = Store.findPersona(p.authorId);
+      const onlyAuthor = this.cmtOnlyAuthor;
+      const cmtSort = this.cmtSort || "time";
+      const apiReady = Store.isApiReady();
+
+      let rootCmts = p.comments.filter(c => !c.parentId);
+      if (onlyAuthor) rootCmts = rootCmts.filter(c => c.authorId === p.authorId);
+      if (cmtSort === "hot") rootCmts.sort((a, b) => (b.likes || 0) - (a.likes || 0));
+
+      const renderCmtTree = (c, depth = 0) => {
+        const ca = Store.findPersona(c.authorId);
+        const isSelfCmt = d.selfPersonas.some(x => x.id === c.authorId);
+        const canEdit = isSelfCmt || Store.state.adminMode;
+        const children = p.comments.filter(ch => ch.parentId === c.id);
+        return `
+          <div class="comment-item" style="margin-left:${Math.min(depth, 3) * 16}px;">
+            <div class="row-between">
+              <div class="row">
+                ${this.avatarHtml(ca)}
+                <div>
+                  <strong>${esc(ca ? ca.name : "已移除角色")}</strong>
+                  <span class="tag">${esc(c.authorSource || "评论")}</span>
+                  ${c.edited ? `<span class="tag warn">已编辑</span>` : ""}
+                  <div class="muted">${esc(c.createdAt)}</div>
+                </div>
+              </div>
+              <div class="row">
+                <button class="small" onclick="App.likeComment('${p.id}','${c.id}')">赞 ${c.likes || 0}</button>
+                ${!p.locked ? `<button class="small" onclick="App.setReplyTarget('${c.id}','${esc(ca ? ca.name : "")}')">回复</button>` : ""}
+                <button class="small" onclick="navigator.clipboard?.writeText(${JSON.stringify(c.content)}); App.toast('已复制评论')">复制</button>
+                ${canEdit ? `<button class="small" onclick="App.editCommentModal('${p.id}','${c.id}')">编辑</button><button class="small danger" onclick="App.deleteComment('${p.id}','${c.id}')">删除</button>` : ""}
+              </div>
+            </div>
+            <div style="margin-top:6px; white-space:pre-wrap;">${esc(c.content)}</div>
+            ${children.length ? `<div class="comment-box">${children.map(ch => renderCmtTree(ch, depth + 1)).join("")}</div>` : ""}
+          </div>
+        `;
+      };
+
+      area.innerHTML = `
+        <div class="row-between" style="margin-bottom:10px;">
+          <button onclick="App.activePostId=null; App.renderCurrent()">返回论坛列表</button>
+          <div class="row">
+            ${p.aiGenerated ? `<button ${apiReady ? "" : "disabled"} onclick="App.regeneratePost('${p.id}')">重新生成帖子</button>` : ""}
+            <button ${apiReady ? "" : "disabled"} onclick="App.openBatchCommentModal('${p.id}')">AI 模拟批量评论</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row">
+            ${this.avatarHtml(author)}
+            <div>
+              <strong>${esc(author ? author.name : "已移除作者")}</strong>
+              <span class="tag">${esc(p.authorSource || "")}</span>
+              <div class="muted">${esc(p.createdAt)} ｜ 板块：${esc(p.board)}</div>
+            </div>
+          </div>
+          <h2 style="margin:10px 0;">${esc(p.title)}</h2>
+          <div style="white-space:pre-wrap;">${esc(p.content)}</div>
+          ${p.images && p.images.length ? `<div class="img-grid">${p.images.map((im, i) => `<img src="${im}" alt="配图" onclick="App.openLightbox(${JSON.stringify(p.images).replace(/"/g, "&quot;")}, ${i})">`).join("")}</div>` : ""}
+          ${p.poll ? `
+            <div class="card" style="margin-top:12px; background:var(--surface-2);">
+              <strong>投票：${esc(p.poll.question)}</strong>
+              <div style="margin-top:6px;">
+                ${p.poll.options.map((op, i) => `<div class="row-between" style="margin-bottom:6px;">
+                  <button class="small ${p.poll.votedIdx === i ? "active" : ""}" onclick="App.votePoll('${p.id}', ${i})">${esc(op.text)}</button>
+                  <span class="muted">${op.votes} 票</span>
+                </div>`).join("")}
+              </div>
+            </div>
+          ` : ""}
+        </div>
+
+        <div class="card">
+          <div class="row-between">
+            <strong>评论区（${p.comments.length}）</strong>
+            <div class="row">
+              <label class="inline-check"><input type="checkbox" ${onlyAuthor ? "checked" : ""} onchange="App.cmtOnlyAuthor=this.checked; App.renderCurrent()"> 只看作者</label>
+              <select style="width:auto;" onchange="App.cmtSort=this.value; App.renderCurrent()">
+                <option value="time" ${cmtSort === "time" ? "selected" : ""}>按时间</option>
+                <option value="hot" ${cmtSort === "hot" ? "selected" : ""}>按热度</option>
+              </select>
+            </div>
+          </div>
+          ${!p.locked ? `
+            <div style="margin-top:10px;">
+              <div id="replyBanner" class="muted" style="margin-bottom:4px;">${this.replyParentId ? `正在回复：${esc(this.replyTargetName)} <button class="small" onclick="App.replyParentId=null; App.renderCurrent()">取消回复</button>` : ""}</div>
+              <textarea id="cmtInput" placeholder="输入评论内容，支持 Ctrl+Enter 发送..." onkeydown="if(event.ctrlKey && event.key==='Enter') App.submitComment('${p.id}')">${esc(this.cmtDraft || "")}</textarea>
+              <div class="row-between" style="margin-top:6px;">
+                <div class="row">${EMOTICONS.slice(0, 6).map(em => `<button class="small" onclick="App.insertEmoticon('cmtInput','${em}')">${em}</button>`).join("")}</div>
+                <button class="primary" onclick="App.submitComment('${p.id}')">发送评论</button>
+              </div>
+            </div>
+          ` : `<div class="muted" style="margin-top:8px;">当前帖子已锁定，暂停新增评论。</div>`}
+          <div class="hr"></div>
+          ${rootCmts.length ? rootCmts.map(c => renderCmtTree(c)).join("") : `<div class="muted">暂无评论。</div>`}
+        </div>
+      `;
+    },
+
+    insertEmoticon(elId, em) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.value += em;
+      el.focus();
+    },
+    setReplyTarget(cid, name) {
+      this.replyParentId = cid;
+      this.replyTargetName = name;
+      this.renderCurrent();
+      setTimeout(() => document.getElementById("cmtInput")?.focus(), 50);
+    },
+    votePoll(postId, idx) {
+      const p = Store.d().posts.find(x => x.id === postId);
+      if (!p || !p.poll) return;
+      if (p.poll.votedIdx >= 0) p.poll.options[p.poll.votedIdx].votes--;
+      p.poll.votedIdx = idx;
+      p.poll.options[idx].votes++;
+      Store.save();
+      this.renderCurrent();
+    },
+    likeComment(postId, cmtId) {
+      const p = Store.d().posts.find(x => x.id === postId);
+      const c = p && p.comments.find(x => x.id === cmtId);
+      if (!c) return;
+      c.likedByMe = !c.likedByMe;
+      c.likes = (c.likes || 0) + (c.likedByMe ? 1 : -1);
+      Store.save();
+      this.renderCurrent();
+    },
+    async submitComment(postId) {
+      const el = document.getElementById("cmtInput");
+      const content = (el && el.value || "").trim();
+      if (!content) return this.toast("评论内容不能为空。", "warn");
+      const d = Store.d();
+      const p = d.posts.find(x => x.id === postId);
+      if (!p) return;
+      const self = Store.selfPersona();
+      const parentId = this.replyParentId || null;
+      const cmt = {
+        id: uid("cmt"),
+        authorId: self.id,
+        authorSource: "本人人设",
+        content,
+        createdAt: nowStr(),
+        likes: 0,
+        dislikes: 0,
+        likedByMe: false,
+        dislikedByMe: false,
+        parentId,
+        replyToId: parentId,
+        edited: false,
+        editHistory: [],
+        aiGenerated: false
+      };
+      p.comments.push(cmt);
+      this.replyParentId = null;
+      this.cmtDraft = "";
+      Store.save();
+      this.renderCurrent();
+
+      // 楼中楼自动回复逻辑
+      if (parentId && Store.state.uiSettings.autoReplyGlobal && Store.isApiReady()) {
+        const targetCmt = p.comments.find(x => x.id === parentId);
+        const targetPersona = targetCmt ? Store.findPersona(targetCmt.authorId) : null;
+        if (targetPersona && !d.selfPersonas.some(x => x.id === targetPersona.id) && targetPersona.autoReplyEnabled) {
+          const key = `${postId}_${parentId}`;
+          const cnt = this.autoReplyCountMap[key] || 0;
+          if (cnt < (Store.state.uiSettings.autoReplyLimit || 2)) {
+            this.autoReplyCountMap[key] = cnt + 1;
+            try {
+              const out = await AIHelper.callChat(PromptEngine.assembleMessages({
+                persona: targetPersona,
+                contextText: `帖子：${p.title}\n用户回复：${content}`,
+                userInstruction: `用户在评论区楼中楼回复了你：“${content}”。请以你的口吻简短回复（15～60字，纯中文，禁止 emoji）。`
+              }));
+              p.comments.push({
+                id: uid("cmt"),
+                authorId: targetPersona.id,
+                authorSource: "楼中楼自动回复",
+                content: out,
+                createdAt: nowStr(),
+                likes: 0,
+                dislikes: 0,
+                likedByMe: false,
+                dislikedByMe: false,
+                parentId,
+                replyToId: cmt.id,
+                edited: false,
+                editHistory: [],
+                aiGenerated: true
+              });
+              Store.save();
+              this.renderCurrent();
+              this.toast(`${targetPersona.name} 已在楼中楼回复。`, "success");
+            } catch (e) {
+              this.toast(e.message, "error");
+            }
+          }
+        }
+      }
+    },
+    editCommentModal(postId, cmtId) {
+      const p = Store.d().posts.find(x => x.id === postId);
+      const c = p && p.comments.find(x => x.id === cmtId);
+      if (!c) return;
+      this.openModal("编辑评论", `
+        <textarea id="ecText">${esc(c.content)}</textarea>
+        <div class="row" style="justify-content:flex-end; margin-top:10px;">
+          <button class="primary" onclick="App.saveEditComment('${postId}','${cmtId}')">保存修改</button>
+        </div>
+      `);
+    },
+    saveEditComment(postId, cmtId) {
+      const p = Store.d().posts.find(x => x.id === postId);
+      const c = p && p.comments.find(x => x.id === cmtId);
+      if (!c) return;
+      c.editHistory.push({ content: c.content, at: nowStr() });
+      c.content = document.getElementById("ecText").value;
+      c.edited = true;
+      if (Store.state.adminMode) Store.logAdmin("编辑评论", c.content.slice(0, 30));
+      Store.save();
+      this.closeModal();
+      this.renderCurrent();
+    },
+    deleteComment(postId, cmtId) {
+      const d = Store.d();
+      const p = d.posts.find(x => x.id === postId);
+      if (!p) return;
+      const idx = p.comments.findIndex(x => x.id === cmtId);
+      if (idx < 0) return;
+      const [rem] = p.comments.splice(idx, 1);
+      d.recycleBin.unshift({ id: uid("bin"), kind: "comment", label: "评论：" + rem.content.slice(0, 20), deletedAt: nowStr(), data: { postId, comment: rem } });
+      if (Store.state.adminMode) Store.logAdmin("删除评论", rem.content.slice(0, 30));
+      Store.save();
+      this.renderCurrent();
+    },
+    async regeneratePost(postId) {
+      if (!AIHelper.requireReady()) return;
+      const ok = await this.confirm("确认重新生成", "重新生成后将覆盖原有帖子标题与正文内容，是否继续？");
+      if (!ok) return;
+      const p = Store.d().posts.find(x => x.id === postId);
+      const author = Store.findPersona(p.authorId);
+      try {
+        const out = await AIHelper.callChat(PromptEngine.assembleMessages({
+          persona: author,
+          contextText: p.title,
+          userInstruction: `请重新创作一篇关于「${p.title}」的帖子，第一行以“标题：”开头，空一行后写正文，纯中文禁止 emoji。`
+        }));
+        const lines = out.split("\n");
+        if (lines[0].startsWith("标题：")) {
+          p.title = lines[0].replace(/^标题[：:]/, "").trim();
+          p.content = lines.slice(1).join("\n").trim();
+        } else {
+          p.content = out;
+        }
+        Store.save();
+        this.renderCurrent();
+        this.toast("帖子已重新生成。", "success");
+      } catch (e) {
+        this.toast(e.message, "error");
+      }
+    },
+    openBatchCommentModal(postId) {
+      if (!AIHelper.requireReady()) return;
+      this.openModal("AI 模拟批量评论", `
+        <div class="grid-2">
+          <div class="field">
+            <label>评论角色来源</label>
+            <select id="bcSource">
+              <option value="contacts">通讯录人设</option>
+              <option value="library">他人人设库</option>
+              <option value="random">随机角色池</option>
+            </select>
+          </div>
+          <div class="field"><label>评论数量（1～50）</label><input type="number" id="bcCount" min="1" max="50" value="3"></div>
+        </div>
+        <div class="field"><label class="inline-check"><input type="checkbox" id="bcNested"> 开启楼中楼互相回复</label></div>
+        <div class="row" style="justify-content:flex-end;">
+          <button class="primary" onclick="App.runBatchComments('${postId}')">开始生成</button>
+        </div>
+      `);
+    },
+    async runBatchComments(postId) {
+      if (!AIHelper.requireReady()) return;
+      const d = Store.d();
+      const p = d.posts.find(x => x.id === postId);
+      const src = document.getElementById("bcSource").value;
+      const count = Math.max(1, Math.min(50, Number(document.getElementById("bcCount").value || 1)));
+      const nested = document.getElementById("bcNested").checked;
+      let pool = src === "random" ? d.randomCharacterPool : (src === "contacts" ? d.libraryPersonas.filter(x => Store.isMutual(x.id)) : d.libraryPersonas);
+      if (!pool.length) return this.toast("所选角色池为空。", "warn");
+      this.closeModal();
+      for (let i = 0; i < count; i++) {
+        const persona = pool[Math.floor(Math.random() * pool.length)];
+        const parent = nested && p.comments.length && Math.random() > 0.4 ? p.comments[Math.floor(Math.random() * p.comments.length)] : null;
+        try {
+          const out = await AIHelper.callChat(PromptEngine.assembleMessages({
+            persona,
+            contextText: p.title + "\n" + p.content + (parent ? "\n回复对象评论：" + parent.content : ""),
+            userInstruction: `请发表一条简短真实的中文评论（15～60字）。禁止 emoji。`
+          }));
+          p.comments.push({
+            id: uid("cmt"),
+            authorId: persona.id,
+            authorSource: src === "random" ? "随机角色池" : "他人人设库",
+            content: out,
+            createdAt: nowStr(),
+            likes: 0,
+            dislikes: 0,
+            likedByMe: false,
+            dislikedByMe: false,
+            parentId: parent ? (parent.parentId || parent.id) : null,
+            replyToId: parent ? parent.id : null,
+            edited: false,
+            editHistory: [],
+            aiGenerated: true
+          });
+          Store.save();
+          this.renderCurrent();
+        } catch (e) {
+          this.toast(e.message, "error");
+          break;
+        }
+      }
+      this.toast("批量评论生成完成。", "success");
+    },
+
+    openWorldviewModal() {
+      const d = Store.d();
+      this.openModal("世界观与文风管理", `
+        <div class="row" style="margin-bottom:10px;">
+          <button class="primary" onclick="App.addWorldview()">新增世界观</button>
+          <button onclick="downloadText('世界观导出.json', JSON.stringify(Store.d().worldviews, null, 2))">导出世界观</button>
+        </div>
+        ${d.worldviews.map(w => `
+          <div class="card" style="background:var(--surface-2);">
+            <div class="row-between">
+              <strong>${esc(w.name)}</strong>
+              <div class="row">
+                <button class="small" onclick="App.addStyleToWorldview('${w.id}')">新增文风</button>
+                <button class="small danger" onclick="App.deleteWorldview('${w.id}')">删除</button>
+              </div>
+            </div>
+            <div class="muted" style="margin:4px 0;">${esc(w.description)}</div>
+            <div>${w.styles.map((s, idx) => `<span class="tag">${esc(s.name)} <a href="javascript:void(0)" onclick="App.deleteStyle('${w.id}',${idx})" style="color:var(--danger);">删</a></span>`).join("")}</div>
+          </div>
+        `).join("")}
+      `);
+    },
+    addWorldview() {
+      const name = prompt("请输入新世界观名称：");
+      if (!name) return;
+      const desc = prompt("请输入世界观简介：") || "";
+      Store.d().worldviews.push({ id: uid("ws"), name, description: desc, styles: [{ id: uid("st"), name: "默认文风", prompt: "自然流畅，纯中文。" }], activeStyleIdx: 0 });
+      Store.save();
+      this.openWorldviewModal();
+      this.renderCurrent();
+    },
+    addStyleToWorldview(wid) {
+      const w = Store.d().worldviews.find(x => x.id === wid);
+      if (!w) return;
+      const name = prompt("文风名称：");
+      if (!name) return;
+      const p = prompt("文风提示词：") || "";
+      w.styles.push({ id: uid("st"), name, prompt: p });
+      Store.save();
+      this.openWorldviewModal();
+    },
+    deleteStyle(wid, idx) {
+      const w = Store.d().worldviews.find(x => x.id === wid);
+      if (!w || w.styles.length <= 1) return this.toast("至少保留一组文风。", "warn");
+      w.styles.splice(idx, 1);
+      w.activeStyleIdx = 0;
+      Store.save();
+      this.openWorldviewModal();
+    },
+    deleteWorldview(wid) {
+      const d = Store.d();
+      if (d.worldviews.length <= 1) return this.toast("至少保留一套世界观。", "warn");
+      d.worldviews = d.worldviews.filter(w => w.id !== wid);
+      d.activeWorldviewId = d.worldviews[0].id;
+      Store.save();
+      this.openWorldviewModal();
+      this.renderCurrent();
+    },
+
+    // ================= 七、私信与群聊 =================
+    renderChat(area) {
+      const d = Store.d();
+      const convs = [...d.conversations].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+      if (!this.activeConvId && convs.length) this.activeConvId = convs[0].id;
+      const conv = convs.find(c => c.id === this.activeConvId);
+      const apiReady = Store.isApiReady();
+
+      let msgs = conv ? d.messages.filter(m => m.convId === conv.id) : [];
+      if (this.chatSearch) {
+        const kw = this.chatSearch.toLowerCase();
+        msgs = msgs.filter(m => String(m.content || "").toLowerCase().includes(kw));
+      }
+
+      area.innerHTML = `
+        <div class="chat-layout">
+          <div class="card" style="display:flex; flex-direction:column; margin:0; overflow:hidden;">
+            <div class="row-between" style="margin-bottom:8px;">
+              <strong>会话列表</strong>
+              <button class="small primary" onclick="App.openCreateGroupModal()">新建群聊</button>
+            </div>
+            <div class="chat-list">
+              ${convs.map(c => `
+                <button class="chat-conv ${c.id === this.activeConvId ? "active" : ""}" onclick="App.activeConvId='${c.id}'; App.selectedMsgIds=[]; App.renderCurrent()">
+                  <div class="avatar">${esc((c.name || "聊").slice(0, 1))}</div>
+                  <div style="min-width:0; flex:1;">
+                    <div class="row-between"><strong>${esc(c.name)}</strong>${c.pinned ? `<span class="tag primary">顶</span>` : ""}</div>
+                    <div class="muted">${c.type === "group" ? "群聊" : "私聊"}${c.muted ? " · 免打扰" : ""}</div>
+                  </div>
+                </button>
+              `).join("") || `<div class="muted">暂无会话。</div>`}
+            </div>
+          </div>
+
+          <div class="card chat-panel" style="margin:0;">
+            ${conv ? `
+              <div class="row-between" style="margin-bottom:8px;">
+                <div>
+                  <strong>${esc(conv.name)}</strong>
+                  <span class="tag">${conv.type === "group" ? `群聊(${conv.memberIds.length}人)` : "私聊"}</span>
+                </div>
+                <div class="row">
+                  <input type="search" placeholder="搜索消息" value="${esc(this.chatSearch)}" style="width:130px; padding:3px 7px;" oninput="App.chatSearch=this.value; App.renderCurrent()">
+                  <button class="small" onclick="App.toggleConvFlag('${conv.id}','pinned')">${conv.pinned ? "取消置顶" : "置顶"}</button>
+                  <button class="small" onclick="App.toggleConvFlag('${conv.id}','muted')">${conv.muted ? "取消免打扰" : "免打扰"}</button>
+                  <button class="small ${this.multiSelectMode ? "active" : ""}" onclick="App.multiSelectMode=!App.multiSelectMode; App.selectedMsgIds=[]; App.renderCurrent()">多选转发</button>
+                  ${this.multiSelectMode && this.selectedMsgIds.length ? `<button class="small primary" onclick="App.openForwardModal()">转发(${this.selectedMsgIds.length})</button>` : ""}
+                  <button class="small danger" onclick="App.clearConversation('${conv.id}')">清空会话</button>
+                  ${conv.type === "group" ? `<button class="small danger" onclick="App.purgeGroup('${conv.id}')">彻底删除群聊</button>` : ""}
+                </div>
+              </div>
+
+              <div class="chat-messages" id="chatMsgList">
+                ${msgs.map(m => this.renderMessageItem(conv, m)).join("") || `<div class="muted" style="text-align:center; padding:20px;">暂无消息。</div>`}
+              </div>
+
+              <div style="margin-top:8px;">
+                <div class="row" style="margin-bottom:6px;">
+                  ${EMOTICONS.slice(0, 6).map(em => `<button class="small" onclick="App.insertEmoticon('chatInput','${em}')">${em}</button>`).join("")}
+                  <button class="small" onclick="document.getElementById('chatImgFile').click()">发图片</button>
+                  <input type="file" id="chatImgFile" accept="image/*" style="display:none;" onchange="App.handleChatImage(this.files[0])">
+                  <button class="small" onclick="App.openTransferModal('${conv.id}')">转账</button>
+                  <button class="small" onclick="App.openRedPacketModal('${conv.id}')">发红包</button>
+                  <button class="small" onclick="App.openCardModal('${conv.id}')">发名片</button>
+                  <button class="small" onclick="App.openThoughtModal('${conv.id}')">附带心声</button>
+                </div>
+                <textarea id="chatInput" placeholder="输入消息内容，Ctrl+Enter 发送..." style="min-height:64px;" onkeydown="if(event.ctrlKey && event.key==='Enter') App.sendChatText('${conv.id}')">${esc(conv.draft || "")}</textarea>
+                <div class="row-between" style="margin-top:6px;">
+                  <button ${apiReady ? "" : "disabled"} onclick="App.triggerAiReply('${conv.id}')">触发 AI 回复</button>
+                  <button class="primary" onclick="App.sendChatText('${conv.id}')">发送消息</button>
+                </div>
+              </div>
+            ` : `<div class="muted" style="padding:30px; text-align:center;">请从左侧选择一个会话或新建群聊。</div>`}
+          </div>
+        </div>
+      `;
+      const listEl = document.getElementById("chatMsgList");
+      if (listEl) listEl.scrollTop = listEl.scrollHeight;
+    },
+
+    renderMessageItem(conv, m) {
+      const selfId = Store.selfPersona().id;
+      const isSelf = m.senderId === selfId;
+      const sender = Store.findPersona(m.senderId);
+      const canEdit = (isSelf || Store.state.adminMode) && !["image", "transfer", "redpacket"].includes(m.type);
+      const checked = this.selectedMsgIds.includes(m.id);
+
+      let body = "";
+      if (m.recalled) {
+        body = `<span class="muted">此消息已撤回</span>`;
+      } else if (m.type === "image") {
+        body = `<img src="${m.content}" alt="图片消息" style="max-width:220px; border-radius:6px; cursor:zoom-in;" onclick="App.openLightbox(['${m.content}'],0)">`;
+      } else if (m.type === "transfer") {
+        const obj = safeJsonParse(m.content) || {};
+        body = `<div class="msg-card-box msg-transfer">
+          <div><strong>转账：${Number(obj.amount || 0).toFixed(2)} 元</strong></div>
+          <div class="muted">${esc(obj.note || "无备注")}</div>
+          <div>状态：${esc(obj.status || "待领取")} ${obj.status === "待领取" && !isSelf ? `<button class="small" onclick="App.claimTransfer('${m.id}')">领取</button>` : ""}</div>
+        </div>`;
+      } else if (m.type === "redpacket") {
+        const obj = safeJsonParse(m.content) || {};
+        body = `<div class="msg-card-box msg-redpacket">
+          <div><strong>红包（${esc(obj.kind || "拼手气")}）：${Number(obj.amount || 0).toFixed(2)} 元</strong></div>
+          <div>${esc(obj.wish || "祝福平安")}</div>
+          <div class="muted">状态：${esc(obj.status || "待领取")} ${obj.status === "待领取" ? `<button class="small" onclick="App.claimRedPacket('${m.id}')">拆开领取</button>` : ""}</div>
+        </div>`;
+      } else if (m.type === "card") {
+        const obj = safeJsonParse(m.content) || {};
+        body = `<div class="msg-card-box">
+          <strong>角色名片</strong>
+          <div>姓名：${esc(obj.name)}</div>
+          <div class="muted">微信号：${esc(obj.wechatId || "未填")} ｜ ${esc(obj.bio || "")}</div>
+        </div>`;
+      } else if (m.type === "forward") {
+        const items = safeJsonParse(m.content) || [];
+        body = `<div class="msg-card-box">
+          <strong>转发的聊天记录（${items.length} 条）</strong>
+          <div style="margin-top:4px; font-size:12px;">${items.slice(0, 3).map(it => `<div>${esc(it.sender)}：${esc(it.text)}</div>`).join("")}</div>
+          <button class="small" style="margin-top:4px;" onclick="App.viewForwardDetail('${m.id}')">展开全部</button>
+        </div>`;
+      } else {
+        body = `<div style="white-space:pre-wrap;">${m.type === "innerThought" ? "<strong>[AI心声 innerThought]</strong> " : ""}${esc(m.content)}</div>`;
+      }
+
+      return `
+        <div class="msg-row ${isSelf ? "self" : ""}">
+          ${this.multiSelectMode ? `<input type="checkbox" style="width:auto;" ${checked ? "checked" : ""} onchange="App.toggleSelectMsg('${m.id}',this.checked)">` : ""}
+          ${this.avatarHtml(sender)}
+          <div>
+            <div class="msg-bubble ${m.type === "innerThought" ? "thought" : ""}">${body}</div>
+            <div class="msg-meta">
+              <span>${esc(sender ? sender.name : "未知")}</span>
+              <span>${esc(m.createdAt)}</span>
+              ${m.edited ? `<span class="tag warn">已编辑</span>` : ""}
+              <button class="small" onclick="App.openBacktrackModal('${conv.id}','${m.id}')">回溯</button>
+              ${!m.recalled && isSelf ? `<button class="small" onclick="App.recallMsg('${m.id}')">撤回</button>` : ""}
+              ${canEdit ? `<button class="small" onclick="App.editMsgModal('${m.id}')">编辑</button>` : ""}
+              <button class="small danger" onclick="App.deleteMsg('${m.id}')">删除</button>
+            </div>
+          </div>
+        </div>
+      `;
+    },
+
+    sendChatText(convId) {
+      const el = document.getElementById("chatInput");
+      const text = (el && el.value || "").trim();
+      if (!text) return;
+      this.sendMessage(convId, "text", text);
+      el.value = "";
+    },
+    sendMessage(convId, type, content) {
+      const d = Store.d();
+      d.messages.push({
+        id: uid("msg"),
+        convId,
+        senderId: Store.selfPersona().id,
+        type,
+        content,
+        createdAt: nowStr(),
+        read: true,
+        recalled: false,
+        edited: false,
+        editHistory: [],
+        replyToId: null
+      });
+      Store.save();
+      this.renderCurrent();
+    },
+    handleChatImage(file) {
+      if (!file || !this.activeConvId) return;
+      this.readImageFile(file, url => this.sendMessage(this.activeConvId, "image", url));
+    },
+    toggleConvFlag(convId, flag) {
+      const c = Store.d().conversations.find(x => x.id === convId);
+      if (!c) return;
+      c[flag] = !c[flag];
+      Store.save();
+      this.renderCurrent();
+    },
+    toggleSelectMsg(id, checked) {
+      if (checked) {
+        if (this.selectedMsgIds.length >= 500) return this.toast("单次最多选择 500 条消息。", "warn");
+        this.selectedMsgIds.push(id);
+      } else {
+        this.selectedMsgIds = this.selectedMsgIds.filter(x => x !== id);
+      }
+      this.renderCurrent();
+    },
+    openForwardModal() {
+      const convs = Store.d().conversations;
+      this.openModal("转发聊天记录", `
+        <div class="field">
+          <label>选择目标会话</label>
+          <select id="fwTarget">${convs.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select>
+        </div>
+        <div class="row" style="justify-content:flex-end;">
+          <button class="primary" onclick="App.doForward()">确认转发</button>
+        </div>
+      `);
+    },
+    doForward() {
+      const targetId = document.getElementById("fwTarget").value;
+      const d = Store.d();
+      const items = d.messages.filter(m => this.selectedMsgIds.includes(m.id)).map(m => ({
+        sender: (Store.findPersona(m.senderId) || {}).name || "未知",
+        time: m.createdAt,
+        text: m.type === "image" ? "[图片]" : m.content
+      }));
+      this.sendMessage(targetId, "forward", JSON.stringify(items));
+      this.multiSelectMode = false;
+      this.selectedMsgIds = [];
+      this.closeModal();
+      this.toast("已生成聚合转发记录。", "success");
+    },
+    viewForwardDetail(msgId) {
+      const m = Store.d().messages.find(x => x.id === msgId);
+      const items = (m && safeJsonParse(m.content)) || [];
+      this.openModal("聚合转发详情", items.map(it => `<div style="padding:6px 0; border-bottom:1px solid var(--border);"><strong>${esc(it.sender)}</strong> <span class="muted">${esc(it.time)}</span><div>${esc(it.text)}</div></div>`).join(""));
+    },
+    openThoughtModal(convId) {
+      this.openModal("附带 AI 心声（innerThought）", `
+        <div class="muted" style="margin-bottom:8px;">心声作为内部思考参考，在提示词中排在人设与世界书之后、对话历史之前。</div>
+        <textarea id="thText" placeholder="输入内部参考心声..."></textarea>
+        <div class="row" style="justify-content:flex-end; margin-top:10px;">
+          <button class="primary" onclick="App.sendMessage('${convId}','innerThought',document.getElementById('thText').value); App.closeModal()">保存心声消息</button>
+        </div>
+      `);
+    },
+    openCardModal(convId) {
+      const list = Store.allPersonas();
+      this.openModal("发送角色名片", `
+        <div class="field"><label>选择人设</label><select id="cardPid">${list.map(p => `<option value="${p.id}">${esc(p.name)}（${esc(p._pool)}）</option>`).join("")}</select></div>
+        <div class="row" style="justify-content:flex-end;">
+          <button class="primary" onclick="App.sendCard('${convId}')">发送名片</button>
+        </div>
+      `);
+    },
+    sendCard(convId) {
+      const p = Store.findPersona(document.getElementById("cardPid").value);
+      if (!p) return;
+      this.sendMessage(convId, "card", JSON.stringify({ name: p.name, wechatId: p.wechatId || "", bio: p.bio || "" }));
+      this.closeModal();
+      this.toast("名片已发送，已触发模拟好友申请记录。", "success");
+    },
+    openTransferModal(convId) {
+      this.openModal("本地模拟转账", `
+        <div class="field"><label>金额（元，当前余额 ${Store.d().wallet.balance.toFixed(2)}）</label><input type="number" id="trAmt" value="50"></div>
+        <div class="field"><label>备注</label><input type="text" id="trNote" value="转账备注"></div>
+        <div class="row" style="justify-content:flex-end;">
+          <button class="primary" onclick="App.sendTransfer('${convId}')">确认转出</button>
+        </div>
+      `);
+    },
+    sendTransfer(convId) {
+      const amt = Number(document.getElementById("trAmt").value || 0);
+      const w = Store.d().wallet;
+      if (amt <= 0 || amt > w.balance) return this.toast("金额无效或本地模拟余额不足。", "warn");
+      w.balance -= amt;
+      w.bills.unshift({ id: uid("bill"), type: "发出转账", amount: -amt, note: document.getElementById("trNote").value, createdAt: nowStr(), status: "待领取" });
+      this.sendMessage(convId, "transfer", JSON.stringify({ amount: amt, note: document.getElementById("trNote").value, status: "待领取" }));
+      this.closeModal();
+    },
+    claimTransfer(msgId) {
+      const m = Store.d().messages.find(x => x.id === msgId);
+      const obj = safeJsonParse(m.content);
+      obj.status = "已领取";
+      m.content = JSON.stringify(obj);
+      Store.d().wallet.balance += Number(obj.amount || 0);
+      Store.d().wallet.bills.unshift({ id: uid("bill"), type: "收到转账", amount: Number(obj.amount || 0), note: obj.note, createdAt: nowStr(), status: "已完成" });
+      Store.save();
+      this.renderCurrent();
+    },
+    openRedPacketModal(convId) {
+      this.openModal("本地模拟发红包", `
+        <div class="field"><label>类型</label><select id="rpKind"><option value="拼手气">拼手气红包</option><option value="等额">等额红包</option></select></div>
+        <div class="field"><label>金额（元）</label><input type="number" id="rpAmt" value="20"></div>
+        <div class="field"><label>祝福语</label><input type="text" id="rpWish" value="顺遂平安"></div>
+        <div class="row" style="justify-content:flex-end;"><button class="primary" onclick="App.sendRedPacket('${convId}')">发送红包</button></div>
+      `);
+    },
+    sendRedPacket(convId) {
+      const amt = Number(document.getElementById("rpAmt").value || 0);
+      const w = Store.d().wallet;
+      if (amt <= 0 || amt > w.balance) return this.toast("金额无效或余额不足。", "warn");
+      w.balance -= amt;
+      w.bills.unshift({ id: uid("bill"), type: "发出红包", amount: -amt, note: document.getElementById("rpWish").value, createdAt: nowStr(), status: "已完成" });
+      this.sendMessage(convId, "redpacket", JSON.stringify({ kind: document.getElementById("rpKind").value, amount: amt, wish: document.getElementById("rpWish").value, status: "待领取" }));
+      this.closeModal();
+    },
+    claimRedPacket(msgId) {
+      const m = Store.d().messages.find(x => x.id === msgId);
+      const obj = safeJsonParse(m.content);
+      obj.status = "已领取";
+      m.content = JSON.stringify(obj);
+      Store.d().wallet.balance += Number(obj.amount || 0);
+      Store.d().wallet.bills.unshift({ id: uid("bill"), type: "收到红包", amount: Number(obj.amount || 0), note: obj.wish, createdAt: nowStr(), status: "已完成" });
+      Store.save();
+      this.renderCurrent();
+    },
+    recallMsg(id) {
+      const m = Store.d().messages.find(x => x.id === id);
+      if (m) { m.recalled = true; Store.save(); this.renderCurrent(); }
+    },
+    editMsgModal(id) {
+      const m = Store.d().messages.find(x => x.id === id);
+      if (!m) return;
+      this.openModal("编辑消息", `
+        <textarea id="emText">${esc(m.content)}</textarea>
+        ${m.editHistory && m.editHistory.length ? `<div class="muted" style="margin-top:8px;">编辑历史：${m.editHistory.map(h => `<div>${esc(h.at)}：${esc(h.content)}</div>`).join("")}</div>` : ""}
+        <div class="row" style="justify-content:flex-end; margin-top:10px;"><button class="primary" onclick="App.saveEditMsg('${id}')">保存</button></div>
+      `);
+    },
+    saveEditMsg(id) {
+      const m = Store.d().messages.find(x => x.id === id);
+      if (!m) return;
+      m.editHistory = m.editHistory || [];
+      m.editHistory.push({ content: m.content, at: nowStr() });
+      m.content = document.getElementById("emText").value;
+      m.edited = true;
+      if (Store.state.adminMode) Store.logAdmin("编辑聊天消息", m.content.slice(0, 30));
+      Store.save();
+      this.closeModal();
+      this.renderCurrent();
+    },
+    deleteMsg(id) {
+      const d = Store.d();
+      const idx = d.messages.findIndex(x => x.id === id);
+      if (idx < 0) return;
+      const [rem] = d.messages.splice(idx, 1);
+      d.recycleBin.unshift({ id: uid("bin"), kind: "message", label: "消息：" + String(rem.content).slice(0, 20), deletedAt: nowStr(), data: rem });
+      if (Store.state.adminMode) Store.logAdmin("删除聊天消息", String(rem.content).slice(0, 30));
+      Store.save();
+      this.renderCurrent();
+    },
+    async clearConversation(convId) {
+      const ok = await this.confirm("清空会话", "将此会话内全部消息移入回收站，是否继续？");
+      if (!ok) return;
+      const d = Store.d();
+      const kept = [];
+      d.messages.forEach(m => {
+        if (m.convId === convId) d.recycleBin.unshift({ id: uid("bin"), kind: "message", label: "消息：" + String(m.content).slice(0, 20), deletedAt: nowStr(), data: m });
+        else kept.push(m);
+      });
+      d.messages = kept;
+      Store.save();
+      this.renderCurrent();
+    },
+    async purgeGroup(convId) {
+      const ok = await this.confirm("彻底删除群聊", "此操作将物理移除该群聊及其消息，备份 JSON 将不再包含此群聊数据，确定执行？");
+      if (!ok) return;
+      const d = Store.d();
+      d.purgedIds.conversations.push(convId);
+      d.conversations = d.conversations.filter(c => c.id !== convId);
+      d.messages = d.messages.filter(m => m.convId !== convId);
+      this.activeConvId = null;
+      Store.save();
+      this.toast("已彻底删除群聊。", "success");
+      this.renderCurrent();
+    },
+    openCreateGroupModal() {
+      const lib = Store.d().libraryPersonas;
+      this.openModal("新建群聊", `
+        <div class="field"><label>群聊名称</label><input type="text" id="grpName" value="交流群"></div>
+        <div class="field"><label>选择成员</label>
+          ${lib.map(p => `<label class="inline-check" style="margin-right:10px;"><input type="checkbox" name="grpMem" value="${p.id}" checked> ${esc(p.name)}</label>`).join("")}
+        </div>
+        <div class="row" style="justify-content:flex-end;"><button class="primary" onclick="App.doCreateGroup()">创建群聊</button></div>
+      `);
+    },
+    doCreateGroup() {
+      const name = (document.getElementById("grpName").value || "新建群聊").trim();
+      const mems = Array.from(document.querySelectorAll("input[name='grpMem']:checked")).map(x => x.value);
+      const conv = { id: uid("conv"), type: "group", name, memberIds: [Store.selfPersona().id, ...mems], pinned: false, muted: false, unread: 0, draft: "" };
+      Store.d().conversations.unshift(conv);
+      this.activeConvId = conv.id;
+      Store.save();
+      this.closeModal();
+      this.renderCurrent();
+    },
+    openBacktrackModal(convId, anchorMsgId) {
+      this.openModal("回溯消息", `
+        <div class="muted" style="margin-bottom:10px;">将选定此条消息作为锚点，可选择保留或清空锚点之后的消息，并重新调用 AI 续写对话。</div>
+        <div class="row" style="justify-content:flex-end;">
+          <button onclick="App.doBacktrack('${convId}','${anchorMsgId}',false)">保留后续并续写</button>
+          <button class="danger" onclick="App.doBacktrack('${convId}','${anchorMsgId}',true)">清空后续并续写</button>
+        </div>
+      `);
+    },
+    doBacktrack(convId, anchorMsgId, clearAfter) {
+      const d = Store.d();
+      if (clearAfter) {
+        const convMsgs = d.messages.filter(m => m.convId === convId);
+        const idx = convMsgs.findIndex(m => m.id === anchorMsgId);
+        if (idx >= 0) {
+          const dropIds = new Set(convMsgs.slice(idx + 1).map(m => m.id));
+          d.messages = d.messages.filter(m => !dropIds.has(m.id));
+          Store.save();
+        }
+      }
+      this.closeModal();
+      this.renderCurrent();
+      if (Store.isApiReady()) this.triggerAiReply(convId);
+    },
+    async triggerAiReply(convId) {
+      if (!AIHelper.requireReady()) return;
+      const d = Store.d();
+      const conv = d.conversations.find(c => c.id === convId);
+      if (!conv) return;
+      const nowMs = Date.now();
+      if (conv.type === "group" && nowMs - this.lastGroupReplyAt < (Store.state.uiSettings.groupRateLimitMs || 1200)) {
+        return this.toast("群聊总限速生效中，请稍后再试。", "warn");
+      }
+      this.lastGroupReplyAt = nowMs;
+
+      const targets = conv.type === "private"
+        ? [Store.findPersona(conv.targetId)].filter(Boolean)
+        : conv.memberIds.filter(id => id !== Store.selfPersona().id).map(id => Store.findPersona(id)).filter(Boolean);
+      if (!targets.length) return this.toast("会话中暂无可回复的 AI 角色。", "warn");
+
+      const convMsgs = d.messages.filter(m => m.convId === convId && !m.recalled);
+      const thoughts = convMsgs.filter(m => m.type === "innerThought").map(m => m.content).join("\n");
+      const history = convMsgs.filter(m => m.type === "text" || m.type === "card").slice(-16).map(m => ({
+        role: m.senderId === Store.selfPersona().id ? "user" : "assistant",
+        content: m.content
+      }));
+      const ctxText = history.map(h => h.content).join("\n");
+
+      for (const persona of targets) {
+        try {
+          const out = await AIHelper.callChat(PromptEngine.assembleMessages({
+            persona,
+            contextText: ctxText,
+            innerThought: thoughts,
+            historyMessages: history
+          }));
+          const pieces = AIHelper.splitSentences(out, persona.minMsgs || 1, persona.maxMsgs || 2);
+          pieces.forEach(txt => {
+            d.messages.push({
+              id: uid("msg"),
+              convId,
+              senderId: persona.id,
+              type: "text",
+              content: txt,
+              createdAt: nowStr(),
+              read: true,
+              recalled: false,
+              edited: false,
+              editHistory: []
+            });
+          });
+          Store.save();
+          Notify.playBeep();
+          Notify.vibrate();
+          Notify.desktop(persona.name, pieces[0] || "");
+          this.renderCurrent();
+        } catch (e) {
+          this.toast(e.message, "error");
+        }
+      }
+    },
+
+    // ================= 通讯录 =================
+    renderContacts(area) {
+      const d = Store.d();
+      const mutuals = [...d.libraryPersonas, ...d.randomCharacterPool].filter(p => Store.isMutual(p.id));
+      area.innerHTML = `
+        <div class="card">
+          <strong>通讯录（仅展示双方互相关注的联系人）</strong>
+          <div class="grid-auto" style="margin-top:10px;">
+            ${mutuals.map(p => `
+              <div class="card" style="margin:0; background:var(--surface-2);">
+                <div class="row">
+                  ${this.avatarHtml(p)}
+                  <div style="flex:1;">
+                    <strong>${esc(p.name)}</strong>
+                    <div class="muted">微信号：${esc(p.wechatId || "未填写")}</div>
+                  </div>
+                </div>
+                <div class="row" style="margin-top:8px;">
+                  <button class="small primary" onclick="App.startPrivateChat('${p.id}')">发消息</button>
+                  <button class="small" onclick="App.openProfileModal('${p.id}')">主页</button>
+                  <button class="small danger" onclick="App.purgeContact('${p.id}')">彻底删除</button>
+                </div>
+              </div>
+            `).join("") || `<div class="muted">暂无互关联系人。</div>`}
+          </div>
+        </div>
+      `;
+    },
+    async purgeContact(id) {
+      const ok = await this.confirm("彻底删除联系人", "将物理移除该联系人及其私聊会话，备份 JSON 将不再保留该数据，确定执行？");
+      if (!ok) return;
+      const d = Store.d();
+      d.purgedIds.contacts.push(id);
+      d.libraryPersonas = d.libraryPersonas.filter(p => p.id !== id);
+      d.randomCharacterPool = d.randomCharacterPool.filter(p => p.id !== id);
+      d.relations.following = d.relations.following.filter(x => x !== id);
+      d.relations.followers = d.relations.followers.filter(x => x !== id);
+      const dropConvs = new Set(d.conversations.filter(c => c.type === "private" && c.targetId === id).map(c => c.id));
+      d.conversations = d.conversations.filter(c => !dropConvs.has(c.id));
+      d.messages = d.messages.filter(m => !dropConvs.has(m.convId));
+      Store.save();
+      this.toast("已彻底删除该联系人。", "success");
+      this.renderCurrent();
+    },
+
+    // ================= 五、人设系统 =================
+    renderPersonas(area) {
+      const d = Store.d();
+      const tab = this.personaTab || "library";
+      const list = tab === "self" ? d.selfPersonas : (tab === "random" ? d.randomCharacterPool : d.libraryPersonas);
+      area.innerHTML = `
+        <div class="tabs">
+          <button class="${tab === "self" ? "active" : ""}" onclick="App.personaTab='self'; App.renderCurrent()">本人人设 (${d.selfPersonas.length})</button>
+          <button class="${tab === "library" ? "active" : ""}" onclick="App.personaTab='library'; App.renderCurrent()">他人人设库 (${d.libraryPersonas.length})</button>
+          <button class="${tab === "random" ? "active" : ""}" onclick="App.personaTab='random'; App.renderCurrent()">随机角色池 (${d.randomCharacterPool.length})</button>
+          <button class="primary" onclick="App.openPersonaEditor('${tab}')">新建人设</button>
+        </div>
+        <div class="grid-auto">
+          ${list.map(p => `
+            <div class="card">
+              <div class="row">
+                ${this.avatarHtml(p)}
+                <div>
+                  <strong>${esc(p.name)}</strong>
+                  <div class="muted">${esc(p.remark || "")} ｜ 分句 ${p.minMsgs || 1}-${p.maxMsgs || 2}</div>
+                </div>
+              </div>
+              <div class="muted" style="margin:6px 0;">${esc((p.bio || "").slice(0, 60))}</div>
+              <div style="margin-bottom:8px;">
+                <span class="tag">${p.memoryEnabled ? "记忆开" : "记忆关"}</span>
+                <span class="tag">${p.autoReplyEnabled ? "自动回复开" : "自动回复关"}</span>
+                <span class="tag">${p.perceiveTime ? "感知时间" : "不感知时间"}</span>
+              </div>
+              <div class="row">
+                <button class="small" onclick="App.openPersonaEditor('${tab}','${p.id}')">编辑</button>
+                <button class="small" onclick="App.openProfileModal('${p.id}')">主页</button>
+                ${tab === "random" ? `<button class="small primary" onclick="App.promoteRandomPersona('${p.id}')">收录至人设库</button>` : ""}
+                ${tab !== "self" ? `<button class="small" onclick="App.addPersonaToContacts('${p.id}')">加通讯录</button>` : ""}
+                <button class="small danger" onclick="App.deletePersona('${tab}','${p.id}')">删除</button>
+              </div>
+            </div>
+          `).join("") || `<div class="card muted">当前列表为空。</div>`}
+        </div>
+      `;
+    },
+    openPersonaEditor(tab, id = null) {
+      const d = Store.d();
+      const list = tab === "self" ? d.selfPersonas : (tab === "random" ? d.randomCharacterPool : d.libraryPersonas);
+      const p = id ? list.find(x => x.id === id) : {
+        name: "", remark: "", gender: "未知", wechatId: "", bio: "", background: "", tone: "", promptText: "",
+        minMsgs: 1, maxMsgs: 2, perceiveTime: true, memoryEnabled: true, autoReplyEnabled: true,
+        worldbookIds: d.worldbooks.filter(w => w.globalApply).map(w => w.id)
+      };
+      this.openModal(id ? "编辑人设" : "新建人设", `
+        <div class="grid-2">
+          <div class="field"><label>姓名</label><input type="text" id="peName" value="${esc(p.name)}"></div>
+          <div class="field"><label>备注</label><input type="text" id="peRemark" value="${esc(p.remark || "")}"></div>
+          <div class="field"><label>性别</label><input type="text" id="peGender" value="${esc(p.gender || "未知")}"></div>
+          <div class="field"><label>微信号（名片用）</label><input type="text" id="peWechat" value="${esc(p.wechatId || "")}"></div>
+          <div class="field"><label>单轮最小输出条数</label><input type="number" id="peMin" value="${p.minMsgs || 1}"></div>
+          <div class="field"><label>单轮最大输出条数</label><input type="number" id="peMax" value="${p.maxMsgs || 2}"></div>
+        </div>
+        <div class="field"><label>简介</label><input type="text" id="peBio" value="${esc(p.bio || "")}"></div>
+        <div class="field"><label>详细人设文本</label><textarea id="pePrompt">${esc(p.promptText || "")}</textarea></div>
+        <div class="row" style="margin-bottom:10px;">
+          <label class="inline-check"><input type="checkbox" id="peTime" ${p.perceiveTime ? "checked" : ""}> 感知现实时间</label>
+          <label class="inline-check"><input type="checkbox" id="peMem" ${p.memoryEnabled ? "checked" : ""}> 读取独立记忆</label>
+          <label class="inline-check"><input type="checkbox" id="peAuto" ${p.autoReplyEnabled ? "checked" : ""}> 楼中楼自动回复</label>
+        </div>
+        <div class="field"><label>勾选生效的世界书</label>
+          <div>${d.worldbooks.map(w => `<label class="inline-check" style="margin-right:10px;"><input type="checkbox" name="peWb" value="${w.id}" ${(p.worldbookIds || []).includes(w.id) ? "checked" : ""}> ${esc(w.name)}</label>`).join("")}</div>
+        </div>
+        <div class="row" style="justify-content:flex-end;">
+          <button class="primary" onclick="App.savePersona('${tab}','${id || ""}')">保存人设</button>
+        </div>
+      `);
+    },
+    savePersona(tab, id) {
+      const d = Store.d();
+      const list = tab === "self" ? d.selfPersonas : (tab === "random" ? d.randomCharacterPool : d.libraryPersonas);
+      const name = (document.getElementById("peName").value || "").trim();
+      if (!name) return this.toast("请填写人设姓名。", "warn");
+      const obj = {
+        id: id || uid(tab === "self" ? "self" : "lib"),
+        name,
+        remark: document.getElementById("peRemark").value,
+        gender: document.getElementById("peGender").value,
+        wechatId: document.getElementById("peWechat").value,
+        minMsgs: Number(document.getElementById("peMin").value || 1),
+        maxMsgs: Number(document.getElementById("peMax").value || 2),
+        bio: document.getElementById("peBio").value,
+        promptText: document.getElementById("pePrompt").value,
+        perceiveTime: document.getElementById("peTime").checked,
+        memoryEnabled: document.getElementById("peMem").checked,
+        autoReplyEnabled: document.getElementById("peAuto").checked,
+        worldbookIds: Array.from(document.querySelectorAll("input[name='peWb']:checked")).map(x => x.value),
+        source: tab === "self" ? "本人人设" : (tab === "random" ? "随机角色池" : "他人人设库")
+      };
+      if (id) {
+        const idx = list.findIndex(x => x.id === id);
+        if (idx >= 0) list[idx] = { ...list[idx], ...obj };
+      } else {
+        list.unshift(obj);
+      }
+      Store.save();
+      this.closeModal();
+      this.renderCurrent();
+    },
+    promoteRandomPersona(id) {
+      const d = Store.d();
+      const idx = d.randomCharacterPool.findIndex(x => x.id === id);
+      if (idx < 0) return;
+      const [p] = d.randomCharacterPool.splice(idx, 1);
+      p.source = "他人人设库";
+      d.libraryPersonas.unshift(p);
+      Store.save();
+      this.toast("已收录至他人人设库。", "success");
+      this.renderCurrent();
+    },
+    addPersonaToContacts(id) {
+      const r = Store.d().relations;
+      if (!r.following.includes(id)) r.following.push(id);
+      if (!r.followers.includes(id)) r.followers.push(id);
+      Store.save();
+      this.startPrivateChat(id);
+    },
+    deletePersona(tab, id) {
+      const d = Store.d();
+      if (tab === "self") {
+        if (d.selfPersonas.length <= 1) return this.toast("至少保留一套本人人设。", "warn");
+        d.selfPersonas = d.selfPersonas.filter(x => x.id !== id);
+        d.activeSelfPersonaId = d.selfPersonas[0].id;
+      } else if (tab === "random") {
+        d.randomCharacterPool = d.randomCharacterPool.filter(x => x.id !== id);
+      } else {
+        d.libraryPersonas = d.libraryPersonas.filter(x => x.id !== id);
+      }
+      Store.save();
+      this.renderCurrent();
+    },
+
+    // ================= 三、世界书系统 =================
+    renderWorldbooks(area) {
+      const d = Store.d();
+      const groups = [...new Set(d.worldbooks.map(w => w.group || "未分组"))];
+      const list = this.wbGroupFilter ? d.worldbooks.filter(w => w.group === this.wbGroupFilter) : d.worldbooks;
+      area.innerHTML = `
+        <div class="card">
+          <div class="row-between">
+            <div class="row">
+              <strong>世界书管理</strong>
+              <select style="width:auto;" onchange="App.wbGroupFilter=this.value; App.renderCurrent()">
+                <option value="">全部分组</option>
+                ${groups.map(g => `<option value="${esc(g)}" ${this.wbGroupFilter === g ? "selected" : ""}>${esc(g)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="row">
+              <button class="primary" onclick="App.openWorldbookEditor()">新增条目</button>
+              <button onclick="downloadText('世界书导出.json', JSON.stringify(Store.d().worldbooks, null, 2))">导出 JSON</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid-auto">
+          ${list.map(w => `
+            <div class="card">
+              <div class="row-between">
+                <strong>${esc(w.name)}</strong>
+                <span class="tag primary">${esc(w.priority)}</span>
+              </div>
+              <div class="muted" style="margin:4px 0;">分组：${esc(w.group)} ｜ 触发词：${esc(w.triggers || "无")}</div>
+              <div style="margin:6px 0;">${esc(w.content)}</div>
+              <div style="margin-bottom:8px;">
+                ${w.globalApply ? `<span class="tag">全局生效</span>` : ""}
+                ${w.alwaysActive ? `<span class="tag">始终激活</span>` : ""}
+                <span class="tag ${w.enabled ? "primary" : "danger"}">${w.enabled ? "已启用" : "已禁用"}</span>
+              </div>
+              <div class="row">
+                <button class="small" onclick="App.openWorldbookEditor('${w.id}')">编辑</button>
+                <button class="small" onclick="App.toggleWbEnabled('${w.id}')">${w.enabled ? "禁用" : "启用"}</button>
+                <button class="small danger" onclick="App.deleteWb('${w.id}')">删除</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    },
+    openWorldbookEditor(id = null) {
+      const w = id ? Store.d().worldbooks.find(x => x.id === id) : {
+        name: "", group: "通用", content: "", triggers: "", priority: "中", globalApply: false, alwaysActive: false, enabled: true
+      };
+      this.openModal(id ? "编辑世界书" : "新增世界书", `
+        <div class="grid-2">
+          <div class="field"><label>名称</label><input type="text" id="wbName" value="${esc(w.name)}"></div>
+          <div class="field"><label>分组</label><input type="text" id="wbGroup" value="${esc(w.group)}"></div>
+          <div class="field"><label>触发词（逗号分隔）</label><input type="text" id="wbTrig" value="${esc(w.triggers || "")}"></div>
+          <div class="field"><label>优先级</label>
+            <select id="wbPri">${PRIORITY_ORDER.map(p => `<option value="${p}" ${w.priority === p ? "selected" : ""}>${p}</option>`).join("")}</select>
+          </div>
+        </div>
+        <div class="field"><label>正文内容</label><textarea id="wbContent">${esc(w.content)}</textarea></div>
+        <div class="row" style="margin-bottom:10px;">
+          <label class="inline-check"><input type="checkbox" id="wbGlobal" ${w.globalApply ? "checked" : ""}> 全局生效（新建人设自动勾选）</label>
+          <label class="inline-check"><input type="checkbox" id="wbAlways" ${w.alwaysActive ? "checked" : ""}> 始终激活（无视触发词）</label>
+        </div>
+        <div class="row" style="justify-content:flex-end;">
+          <button class="primary" onclick="App.saveWb('${id || ""}')">保存</button>
+        </div>
+      `);
+    },
+    saveWb(id) {
+      const d = Store.d();
+      const name = (document.getElementById("wbName").value || "").trim();
+      if (!name) return this.toast("请填写世界书名称。", "warn");
+      const obj = {
+        id: id || uid("wb"),
+        name,
+        group: document.getElementById("wbGroup").value || "通用",
+        triggers: document.getElementById("wbTrig").value,
+        priority: document.getElementById("wbPri").value,
+        content: document.getElementById("wbContent").value,
+        globalApply: document.getElementById("wbGlobal").checked,
+        alwaysActive: document.getElementById("wbAlways").checked,
+        enabled: true
+      };
+      if (id) {
+        const idx = d.worldbooks.findIndex(x => x.id === id);
+        if (idx >= 0) d.worldbooks[idx] = { ...d.worldbooks[idx], ...obj };
+      } else d.worldbooks.unshift(obj);
+      Store.save();
+      this.closeModal();
+      this.renderCurrent();
+    },
+    toggleWbEnabled(id) {
+      const w = Store.d().worldbooks.find(x => x.id === id);
+      if (w) { w.enabled = !w.enabled; Store.save(); this.renderCurrent(); }
+    },
+    deleteWb(id) {
+      Store.d().worldbooks = Store.d().worldbooks.filter(x => x.id !== id);
+      Store.save();
+      this.renderCurrent();
+    },
+
+    // ================= 四、AI 记忆系统 =================
+    renderMemories(area) {
+      const d = Store.d();
+      const allP = Store.allPersonas();
+      const list = this.memPersonaFilter ? d.memories.filter(m => m.personaId === this.memPersonaFilter) : d.memories;
+      area.innerHTML = `
+        <div class="card">
+          <div class="row-between">
+            <div class="row">
+              <strong>AI 独立记忆库</strong>
+              <select style="width:auto;" onchange="App.memPersonaFilter=this.value; App.renderCurrent()">
+                <option value="">全部人设</option>
+                ${allP.map(p => `<option value="${p.id}" ${this.memPersonaFilter === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="row">
+              <button class="primary" onclick="App.openMemoryEditor()">新增记忆</button>
+              <button onclick="downloadText('记忆导出.json', JSON.stringify(Store.d().memories, null, 2))">导出 JSON</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid-auto">
+          ${list.map(m => {
+            const p = Store.findPersona(m.personaId);
+            return `<div class="card">
+              <div class="row-between"><strong>${esc(p ? p.name : "未知角色")}</strong><span class="tag">权重 ${m.weight}</span></div>
+              <div style="margin:6px 0;">${esc(m.content)}</div>
+              <div class="muted">标签：${esc(m.tags || "无")} ${m.permanent ? "· 永久记忆" : ""}</div>
+              <div class="row" style="margin-top:8px;">
+                <button class="small danger" onclick="App.deleteMemory('${m.id}')">删除</button>
+              </div>
+            </div>`;
+          }).join("") || `<div class="card muted">暂无记忆条目。</div>`}
+        </div>
+      `;
+    },
+    openMemoryEditor() {
+      const allP = Store.allPersonas();
+      this.openModal("新增记忆", `
+        <div class="field"><label>所属人设</label><select id="memPid">${allP.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></div>
+        <div class="field"><label>记忆内容</label><textarea id="memText"></textarea></div>
+        <div class="grid-2">
+          <div class="field"><label>标签（逗号分隔）</label><input type="text" id="memTags"></div>
+          <div class="field"><label>权重</label><input type="number" id="memWeight" value="5"></div>
+        </div>
+        <div class="field"><label class="inline-check"><input type="checkbox" id="memPerm"> 设为永久记忆</label></div>
+        <div class="row" style="justify-content:flex-end;"><button class="primary" onclick="App.saveMemory()">保存记忆</button></div>
+      `);
+    },
+    saveMemory() {
+      const content = (document.getElementById("memText").value || "").trim();
+      if (!content) return this.toast("请填写记忆内容。", "warn");
+      Store.d().memories.unshift({
+        id: uid("mem"),
+        personaId: document.getElementById("memPid").value,
+        content,
+        tags: document.getElementById("memTags").value,
+        weight: Number(document.getElementById("memWeight").value || 5),
+        permanent: document.getElementById("memPerm").checked,
+        createdAt: nowStr()
+      });
+      Store.save();
+      this.closeModal();
+      this.renderCurrent();
+    },
+    deleteMemory(id) {
+      Store.d().memories = Store.d().memories.filter(m => m.id !== id);
+      Store.save();
+      this.renderCurrent();
+    },
+
+    // ================= 八、钱包与账单 =================
+    renderWallet(area) {
+      const w = Store.d().wallet;
+      area.innerHTML = `
+        <div class="card">
+          <div class="row-between">
+            <div>
+              <div class="muted">本地模拟钱包余额（无真实资金流转）</div>
+              <div style="font-size:28px; font-weight:700;">${Number(w.balance || 0).toFixed(2)} 元</div>
+            </div>
+            <div class="row">
+              <button class="primary" onclick="App.rechargeWallet()">自定义充值</button>
+              <button onclick="downloadText('账单导出.json', JSON.stringify(Store.d().wallet.bills, null, 2))">导出账单</button>
+              <button class="danger" onclick="App.clearBills()">清空账单</button>
+            </div>
+          </div>
+        </div>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>时间</th><th>类型</th><th>金额</th><th>备注</th><th>状态</th></tr></thead>
+            <tbody>
+              ${w.bills.map(b => `<tr><td>${esc(b.createdAt)}</td><td>${esc(b.type)}</td><td>${Number(b.amount).toFixed(2)}</td><td>${esc(b.note || "")}</td><td>${esc(b.status)}</td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    },
+    rechargeWallet() {
+      const v = Number(prompt("请输入充值金额（仅本地模拟）：", "500") || 0);
+      if (v <= 0) return;
+      const w = Store.d().wallet;
+      w.balance += v;
+      w.bills.unshift({ id: uid("bill"), type: "充值", amount: v, note: "本地模拟充值", createdAt: nowStr(), status: "已完成" });
+      Store.save();
+      this.renderCurrent();
+    },
+    async clearBills() {
+      const ok = await this.confirm("清空账单", "确认清空全部本地账单流水记录？");
+      if (!ok) return;
+      Store.d().wallet.bills = [];
+      Store.save();
+      this.renderCurrent();
+    },
+
+    // ================= 回收站 =================
+    renderRecycle(area) {
+      const d = Store.d();
+      area.innerHTML = `
+        <div class="card">
+          <div class="row-between">
+            <strong>回收站（${d.recycleBin.length}）</strong>
+            <button class="danger" onclick="App.emptyRecycleBin()">彻底清空回收站</button>
+          </div>
+          <div class="hr"></div>
+          ${d.recycleBin.map(it => `
+            <div class="row-between" style="padding:8px 0; border-bottom:1px solid var(--border);">
+              <div><strong>${esc(it.label)}</strong> <span class="muted">${esc(it.deletedAt)}</span></div>
+              <button class="small primary" onclick="App.restoreRecycleItem('${it.id}')">恢复</button>
+            </div>
+          `).join("") || `<div class="muted">回收站为空。</div>`}
+        </div>
+      `;
+    },
+    restoreRecycleItem(id) {
+      const d = Store.d();
+      const idx = d.recycleBin.findIndex(x => x.id === id);
+      if (idx < 0) return;
+      const [it] = d.recycleBin.splice(idx, 1);
+      if (it.kind === "post") d.posts.unshift(it.data);
+      else if (it.kind === "message") d.messages.push(it.data);
+      else if (it.kind === "comment") {
+        const p = d.posts.find(x => x.id === it.data.postId);
+        if (p) p.comments.push(it.data.comment);
+      }
+      Store.save();
+      this.toast("已从回收站恢复。", "success");
+      this.renderCurrent();
+    },
+    async emptyRecycleBin() {
+      const ok = await this.confirm("彻底清空回收站", "将物理移除回收站内全部数据，无法恢复，确定执行？");
+      if (!ok) return;
+      Store.d().recycleBin = [];
+      Store.save();
+      this.renderCurrent();
+    },
+
+    // ================= 接口与系统设置 =================
+    renderSettings(area) {
+      const cfg = Store.state.apiConfig;
+      const ui = Store.state.uiSettings;
+      area.innerHTML = `
+        <div class="card">
+          <strong>OpenAI 兼容接口配置</strong>
+          <div class="muted" style="margin:4px 0 10px;">未配置时，全部 AI 生成类功能将被禁用。</div>
+          <div class="grid-2">
+            <div class="field"><label>接口地址（Base URL）</label><input type="text" id="cfgUrl" placeholder="例如 https://api.openai.com/v1" value="${esc(cfg.baseUrl || "")}"></div>
+            <div class="field"><label>API 密钥（API Key）</label><input type="password" id="cfgKey" value="${esc(cfg.apiKey || "")}"></div>
+            <div class="field"><label>模型名称（Model）</label><input type="text" id="cfgModel" value="${esc(cfg.model || "")}"></div>
+            <div class="field"><label>温度参数（Temperature）</label><input type="number" step="0.1" id="cfgTemp" value="${cfg.temperature ?? 0.7}"></div>
+          </div>
+          <button class="primary" onclick="App.saveApiConfig()">保存接口配置</button>
+        </div>
+
+        <div class="card">
+          <strong>界面主题与系统能力</strong>
+          <div class="grid-3" style="margin-top:8px;">
+            <div class="field"><label>主题模式</label>
+              <select onchange="Store.state.uiSettings.theme=this.value; Store.save(); App.applyTheme()">
+                <option value="light" ${ui.theme === "light" ? "selected" : ""}>浅色</option>
+                <option value="dark" ${ui.theme === "dark" ? "selected" : ""}>深色</option>
+                <option value="system" ${ui.theme === "system" ? "selected" : ""}>跟随系统</option>
+              </select>
+            </div>
+            <div class="field"><label>自定义主题色</label><input type="color" value="${ui.primaryColor || "#2563eb"}" onchange="Store.state.uiSettings.primaryColor=this.value; Store.save(); App.applyTheme()"></div>
+            <div class="field"><label>布局密度</label>
+              <select onchange="Store.state.uiSettings.density=this.value; Store.save(); App.applyTheme()">
+                <option value="comfortable" ${ui.density === "comfortable" ? "selected" : ""}>宽松</option>
+                <option value="compact" ${ui.density === "compact" ? "selected" : ""}>紧凑</option>
+              </select>
+            </div>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <label class="inline-check"><input type="checkbox" ${ui.autoReplyGlobal ? "checked" : ""} onchange="Store.state.uiSettings.autoReplyGlobal=this.checked; Store.save()"> 楼中楼自动回复总开关</label>
+            <label class="inline-check"><input type="checkbox" ${ui.enableSound ? "checked" : ""} onchange="Store.state.uiSettings.enableSound=this.checked; Store.save()"> 内联提示音</label>
+            <label class="inline-check"><input type="checkbox" ${ui.enableVibrate ? "checked" : ""} onchange="Store.state.uiSettings.enableVibrate=this.checked; Store.save()"> 浏览器震动</label>
+            <label class="inline-check"><input type="checkbox" ${ui.enableDesktopNotify ? "checked" : ""} onchange="Store.state.uiSettings.enableDesktopNotify=this.checked; Store.save()"> 桌面通知</label>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong>数据备份与恢复</strong>
+          <div class="row" style="margin-top:10px;">
+            <button class="primary" onclick="downloadText('社区完整备份.json', JSON.stringify(Store.exportBackupObject(), null, 2))">导出完整备份 JSON</button>
+            <button onclick="document.getElementById('importFile').click()">导入备份 JSON</button>
+            <input type="file" id="importFile" accept=".json" style="display:none;" onchange="App.importBackup(this.files[0])">
+            <button class="danger" onclick="App.resetDefault()">恢复默认示例数据</button>
+          </div>
+        </div>
+      `;
+    },
+    saveApiConfig() {
+      Store.state.apiConfig = {
+        baseUrl: document.getElementById("cfgUrl").value.trim(),
+        apiKey: document.getElementById("cfgKey").value.trim(),
+        model: document.getElementById("cfgModel").value.trim(),
+        temperature: Number(document.getElementById("cfgTemp").value || 0.7)
+      };
+      Store.save();
+      this.renderTopbar();
+      this.toast("接口配置已保存。", "success");
+    },
+    importBackup(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const obj = safeJsonParse(reader.result);
+        if (!obj || !obj.accounts) return this.toast("备份文件格式无效。", "error");
+        Store.state = obj;
+        Store.save();
+        this.applyTheme();
+        this.renderTopbar();
+        this.navigate("forum");
+        this.toast("备份导入成功，已完整恢复数据。", "success");
+      };
+      reader.readAsText(file);
+    },
+    async resetDefault() {
+      const ok = await this.confirm("恢复默认示例数据", "将覆盖当前所有本地数据，确定执行？");
+      if (!ok) return;
+      Store.state = createDefaultState();
+      Store.save();
+      this.applyTheme();
+      this.renderTopbar();
+      this.navigate("forum");
+      this.toast("已恢复默认示例数据。", "success");
+    }
+  };
+
+  window.App = App;
+  App.init();
+})();
+</script>
+</body>
+</html>
+
